@@ -96,6 +96,9 @@ python -m http.server 8080           # 然后浏览器打开 http://127.0.0.1:80
 - `tools/check_content.py` 会卡：字段完整性、文本必须单行、≥2 个解法、
   每个解法必须有对应 `.cpp`、代码里必须有 `class Solution`、花括号配平、
   出现 `TODO`/`...`/`略` 直接判失败。
+- `tools/compile_check.sh` 会在 Linux/WSL 里用 g++ 对全部 270 个 C++ 解法做编译校验
+  （预编译头 + 并行，约 15 秒）。当前结果：**270/270 通过**。
+  在 WSL 里跑：`bash tools/compile_check.sh`
 - `build.py` 每次构建都会做站内链接自检，死链会被报出来。
 - `--strict` 下只要有一道题缺题解，CI 就不会发布。
 
