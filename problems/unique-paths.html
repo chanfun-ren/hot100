@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>不同路径 Unique Paths · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/multi-dp.html">多维动态规划</a>
+  <h1>不同路径 <span class="q-num">#62</span></h1>
+  <div class="q-meta"><span class="badge b-medium">中等</span><span class="q-en">Unique Paths</span></div>
+  <div class="q-tags"><span class="tag">动态规划</span><span class="tag">组合数学</span></div>
+  <p class="q-brief">一个 m 行 n 列的网格，机器人从左上角出发，每次只能向右或向下走一格，求到达右下角共有多少条不同的路径。m、n 均不超过 100，且保证答案不超过 2×10⁹。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>这题的关键观察是：只要确定了「一共哪几步是向下」，整条路线就唯一确定了，因为其余步必然是向右。所以它既是一道计数型 DP，也是一道纯粹的排列组合题——同一个问题的两种语言，这一点在面试里说出来很加分。</p><p>从 DP 角度想，走到某个格子的最后一步只可能来自上方或左方，两条来源互斥且都不重复，路径数自然等于两者之和；边界上（第一行、第一列）每个格子只有唯一的一条路，这就是初值全为 1 的原因。认出「互斥来源求和」这个模式，比背公式重要得多。</p><p>第二层优化在于 DP 表其实是逐行滚动的：第 i 行只依赖第 i-1 行，所以一维数组就够，从左往右原地累加时，被覆盖掉的正好是上一行的旧值。再进一步，答案等于组合数 C(m+n-2, m-1)，可以把时间降到 O(min(m,n))，代价是要处理整除顺序和溢出。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a><a href="#ap3">3</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>二维 DP 表</h3>
+    </div>
+    <p class="ap-idea">开一个 m 行 n 列的表，dp[i][j] 表示从左上角走到 (i,j) 的路径数，初值全部设成 1，因为第一行只能一路向右、第一列只能一路向下，各只有一条路。之后按行主序填表：dp[i][j] = dp[i-1][j] + dp[i][j-1]，含义是最后一步要么从上方来、要么从左方来，两种来源互斥。答案在右下角。思路最直白，代价是 O(m·n) 的空间。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(m·n)，空间 O(m·n)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：二维 DP，时间 O(m·n)，空间 O(m·n)
+class Solution {
+public:
+    int uniquePaths(int m, int n) {
+        // 第一行、第一列上的格子都只有一条路（只能一直向右或一直向下）
+        vector&lt;vector&lt;int&gt;&gt; dp(m, vector&lt;int&gt;(n, 1));
+        for (int i = 1; i &lt; m; ++i) {
+            for (int j = 1; j &lt; n; ++j) {
+                dp[i][j] = dp[i - 1][j] + dp[i][j - 1];   // 从上方来 + 从左方来
+            }
+        }
+        return dp[m - 1][n - 1];
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>一维滚动数组（推荐）</h3>
+    </div>
+    <p class="ap-idea">既然第 i 行只依赖第 i-1 行，就没必要保留整张表：用一个长度为 n 的一维数组，初值全 1（相当于第 0 行），然后逐行从左往右执行 dp[j] += dp[j-1]。更新前的 dp[j] 是上一行同列的值（即上方来源），dp[j-1] 刚刚被更新成本行的值（即左方来源），一次赋值同时完成两路求和。空间从 O(m·n) 压到 O(n)，代码还更短。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(m·n)，空间 O(n)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：一维滚动数组，时间 O(m·n)，空间 O(n)
+class Solution {
+public:
+    int uniquePaths(int m, int n) {
+        vector&lt;int&gt; dp(n, 1);           // 初始是第 0 行：每格都只有一条路
+        for (int i = 1; i &lt; m; ++i) {
+            for (int j = 1; j &lt; n; ++j) {
+                // 更新前 dp[j] 是上一行（上方），dp[j-1] 已更新成本行（左方）
+                dp[j] += dp[j - 1];
+            }
+        }
+        return dp[n - 1];
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap3">
+    <div class="ap-head">
+      <span class="ap-no">解法 3</span>
+      <h3>组合数公式</h3>
+    </div>
+    <p class="ap-idea">从左上角到右下角一共要走 m+n-2 步，其中恰好 m-1 步向下，于是路径数就是「在这 m+n-2 步里选 m-1 步向下」的组合数 C(m+n-2, m-1)。用递推式 C(n,k) = C(n,k-1) * (n-k+1) / k 边乘边除，循环 min(m-1, n-1) 次即可，每次除法都整除，不需要任何 DP 表。把「计数」还原成「组合」是这题最大的思维跳跃，但面试中要主动说明溢出风险。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(min(m, n))，空间 O(1)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法三：组合数，时间 O(min(m, n))，空间 O(1)
+class Solution {
+public:
+    int uniquePaths(int m, int n) {
+        // 一共要走 m+n-2 步，其中 m-1 步向下，路线就是这 m-1 步的位置组合
+        long long steps = m + n - 2;
+        long long k = min(m - 1, n - 1);        // 取小的一侧，循环更短
+        long long result = 1;
+        for (long long i = 1; i &lt;= k; ++i) {
+            result = result * (steps - k + i) / i;   // 按 C(n, i) 递推，每一步都能整除
+        }
+        return (int)result;
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">推荐一维滚动数组：递推关系与代码几乎一字对应，只有六行，空间压到 O(n) 又不动入参，属于面试现场闭着眼也不会写错的那一档；组合数解法更适合作为口头加分项，讲清思路即可。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>初值不能是全 0：第一行和第一列上的每个格子都恰好只有一条路（一直向右或一直向下），全 0 的初值会让整张表算出来都是 0。</li><li>滚动数组的内层循环必须从 j 等于 1 开始并严格从左往右：dp[j-1] 需要已经是本行的新值，若反向更新就会把上一行的旧值当成左方来源。</li><li>组合数解法里中间乘积会超出 int：结果本身可以到 2×10⁹，再乘以最多 198 就是 10¹¹ 量级，必须用 long long 参与运算，最后再转回 int。</li><li>按 result = result * (steps - k + i) / i 递推时每一步都恰好整除，但绝不能先除后乘，否则整数除法会丢精度，答案偏小。</li><li>m 等于 1 或 n 等于 1 时只有一条路径，组合数解法中 k 为 0、循环一次都不进，返回初始值 1，要确认这个分支没有被主循环漏掉。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果网格里加了障碍物（LeetCode 63），递推和初值分别要怎么改？</li><li>如果机器人允许向左、向上走，但每个格子最多经过一次，为什么 DP 立刻失效？问题会变成什么？</li><li>如果答案要求对 10⁹+7 取模，三种解法里哪种改起来最省事？</li><li>为什么组合数解法的时间是 O(min(m,n)) 而不是 O(m+n)？两种方向算出来的组合数为什么相等？</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn" href="longest-palindromic-substring.html"><span>← 上一篇</span><b>最长回文子串</b></a><a class="pn pn-next" href="minimum-path-sum.html"><span>下一篇 →</span><b>最小路径和</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

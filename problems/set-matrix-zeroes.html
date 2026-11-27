@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>矩阵置零 Set Matrix Zeroes · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/matrix.html">矩阵</a>
+  <h1>矩阵置零 <span class="q-num">#73</span></h1>
+  <div class="q-meta"><span class="badge b-medium">中等</span><span class="q-en">Set Matrix Zeroes</span></div>
+  <div class="q-tags"><span class="tag">矩阵</span><span class="tag">原地算法</span></div>
+  <p class="q-brief">给定 m×n 的整数矩阵 matrix（1 ≤ m, n ≤ 200），如果某个元素为 0，就把该元素所在的整行和整列都置为 0。要求原地修改、不返回新矩阵，进阶目标是 O(1) 额外空间。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>最容易踩的坑是「边扫边改」：一旦把某行清零，这一行新产生的 0 会被误当成原始 0，进而把那些列也清掉，错误会像多米诺骨牌一样扩散。所以这题的本质是：必须先把「哪些行、哪些列要清」一次性收集完整，再统一动手。</p><p>收集信息最省空间的办法是「借用」矩阵自己的第一行和第一列当标记：matrix[i][0] 记录第 i 行、matrix[0][j] 记录第 j 列。真正动手前先把第一行、第一列自身是否含 0 单独记在两个 bool 里，最后再处理它们，这样标记位就不会被自己污染。</p><p>还有一个顺序细节：标记阶段要从 (1,1) 开始扫，因为 (i,0) 和 (0,j) 已经是标记位了；清理阶段同样只清内部格子，边缘两行两列留到最后按两个 bool 处理。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>行、列标记数组</h3>
+    </div>
+    <p class="ap-idea">开两个 bool 数组 rowZero[m] 和 colZero[n]，第一遍扫描遇到 0 就把对应的行、列标记上，第二遍扫描把所有「所在行或所在列被标记」的格子置 0。标记阶段完全不改矩阵，所以不会出现新 0 污染判断的问题。代价是 O(m+n) 额外空间，面试里可以先用它把思路讲顺，再顺势优化到 O(1)。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(mn)，空间 O(m+n)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：单独记录要清零的行和列，时间 O(mn)，空间 O(m+n)
+class Solution {
+public:
+    void setZeroes(vector&lt;vector&lt;int&gt;&gt;&amp; matrix) {
+        int m = (int)matrix.size(), n = (int)matrix[0].size();
+        vector&lt;bool&gt; rowZero(m, false), colZero(n, false);
+        for (int i = 0; i &lt; m; ++i) {
+            for (int j = 0; j &lt; n; ++j) {
+                if (matrix[i][j] == 0) {
+                    rowZero[i] = true;
+                    colZero[j] = true;
+                }
+            }
+        }
+        // 标记全部收集完再动手，避免新写出的 0 被误当成原始 0
+        for (int i = 0; i &lt; m; ++i) {
+            for (int j = 0; j &lt; n; ++j) {
+                if (rowZero[i] || colZero[j]) matrix[i][j] = 0;
+            }
+        }
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>首行首列当标记位（推荐）</h3>
+    </div>
+    <p class="ap-idea">把第一行和第一列当成 rowZero、colZero 两个数组来用：先用两个 bool 记下第一行、第一列自身是否有 0，然后从 (1,1) 开始扫描，遇到 0 就把 matrix[i][0] 和 matrix[0][j] 置 0；再扫一遍内部，凡 matrix[i][0] 或 matrix[0][j] 为 0 就把 matrix[i][j] 置 0；最后按两个 bool 清第一行和第一列。标记位与待清理的格子不重叠，顺序对了就不会自我污染。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(mn)，空间 O(1)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：首行首列当标记位，时间 O(mn)，空间 O(1)
+class Solution {
+public:
+    void setZeroes(vector&lt;vector&lt;int&gt;&gt;&amp; matrix) {
+        int m = (int)matrix.size(), n = (int)matrix[0].size();
+        bool firstRowZero = false, firstColZero = false;
+        for (int j = 0; j &lt; n; ++j) firstRowZero |= matrix[0][j] == 0;
+        for (int i = 0; i &lt; m; ++i) firstColZero |= matrix[i][0] == 0;
+
+        // 借用第一行、第一列记录「这一列/这一行要不要清零」
+        for (int i = 1; i &lt; m; ++i) {
+            for (int j = 1; j &lt; n; ++j) {
+                if (matrix[i][j] == 0) matrix[i][0] = matrix[0][j] = 0;
+            }
+        }
+        for (int i = 1; i &lt; m; ++i) {
+            for (int j = 1; j &lt; n; ++j) {
+                if (matrix[i][0] == 0 || matrix[0][j] == 0) matrix[i][j] = 0;
+            }
+        }
+
+        // 第一行、第一列自己最后处理，避免标记位被提前覆盖
+        if (firstRowZero) fill(matrix[0].begin(), matrix[0].end(), 0);
+        if (firstColZero) {
+            for (auto&amp; row : matrix) row[0] = 0;
+        }
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">推荐首行首列标记法：它在不牺牲可读性的前提下把额外空间压到 O(1)，两遍扫描加两次收尾，结构非常清晰；只要记住「先记两个边界 bool、再从 (1,1) 开始、最后清边界」这三步，就不容易写错。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>把内层标记和清理的起点写成 (0,0)，第一行里的某个 0 会把 matrix[0][0] 也置 0，等于误判第一列需要清零，最后整列被错误清空。</li><li>第一行、第一列自身是否含 0 必须在标记前用两个 bool 存下来；等内部清理跑完再回头判断，matrix[0][0] 早被改掉，信息就丢了。</li><li>如果先清行再清列、且用 matrix[i][j] == 0 实时判断，刚清出来的 0 会被当成新的原始 0，最终可能把整个矩阵清零。</li><li>m 或 n 等于 1 时，内部两重循环直接不执行，全靠两个 bool 那条路径，写完先用 1×3 和 3×1 的用例各验一遍。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果允许 O(m+n) 额外空间，哪种写法更好读？两者时间同为 O(mn)，差在空间常数；面试时先给 O(m+n) 版本再说「其实可以做到 O(1)」是标准的加分节奏。</li><li>如果规则改成「元素小于某个阈值就清零」，首行首列标记法还能用吗？可以，把 == 0 换成 &lt; threshold 即可，标记位的语义仍然是「这一行或这一列需要被清」。</li><li>如果矩阵非常稀疏、只有少数几个 0，有没有更省事的做法？可以先把 0 所在的行号、列号去重收集起来，再按行按列各清一次；但收集本身就要 O(k)，最坏情况仍是 O(mn)，收益主要在可读性和常数，不是复杂度上的突破。</li><li>如果不是原地修改而是返回新矩阵，代码会简单多少？直接复制一份原矩阵，在原矩阵上判断、在新矩阵上写，所有顺序约束和标记技巧都消失了，代价是 O(mn) 空间。</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn" href="spiral-matrix.html"><span>← 上一篇</span><b>螺旋矩阵</b></a><a class="pn pn-next" href="search-a-2d-matrix-ii.html"><span>下一篇 →</span><b>搜索二维矩阵 II</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

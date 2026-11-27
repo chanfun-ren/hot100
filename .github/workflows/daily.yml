@@ -1,0 +1,41 @@
+name: daily-publish
+
+# 每天 00:10 UTC（北京时间 08:10）重新生成站点：
+# 「每日一题」按日期自动推进 2 道，其余页面内容不变，因此只有 daily.html / index.html
+# 等少量文件产生 diff；重复运行是幂等的。
+on:
+  schedule:
+    - cron: "10 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build site
+        run: python build.py --strict
+
+      - name: Commit & push if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "今天没有需要发布的变化"
+          else
+            git commit -m "chore: daily publish $(date -u +%Y-%m-%d)"
+            git push
+          fi

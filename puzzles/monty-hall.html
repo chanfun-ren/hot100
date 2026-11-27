@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>三门问题：到底换不换 · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link is-active" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../puzzles.html">面试智力题</a>
+  <h1>三门问题：到底换不换</h1>
+  <div class="q-meta"><span class="badge b-easy">简单</span><span class="q-en">概率与期望</span></div>
+  <div class="prose q-question"><p>舞台上有 3 扇门，1 扇后面是汽车、另外 2 扇后面是山羊，车在哪扇门后等概率（各 1/3）。你先选 1 扇门（例如 1 号），但先不打开。</p><p>主持人知道车在哪，规则写死：他一定会从你没选的两扇门里打开 1 扇后面是山羊的门（若你没选的两扇都是山羊，他在这两扇中等概率随机开一扇），然后一定给你一次改选机会——坚持原来的门，或者换成剩下那扇没开的门。</p><p>问：应该换还是不换？两种策略各自的胜率是多少？请给出一个不用公式的证明；并说明如果主持人的行为规则变了（例如他并不知道车在哪、只是随手开了一扇恰好是山羊的门），结论会不会变。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">这题在考什么</h2>
+  <div class="prose"><p>这题考的是条件概率的更新方向：新信息不是『有一扇门后是山羊』（这件事你一开始就知道，另外两扇里必有一扇是山羊），而是『主持人偏偏打开了这一扇』。判断信息量要问一句：这条消息在每个假设下出现的概率各是多少，出现概率差多少，后验就按比例调整多少。</p><p>最常见的错法是把『剩下两扇门』直接当成『各 1/2』。这等于假设主持人是随机开门、开出山羊纯属巧合；但主持人是知情的，而且被规则约束必须开出山羊，他的动作带有选择偏差——他特意避开的那扇门，恰恰因为『不能是山羊』而变得可疑。</p><p>不靠公式的路子是按初选对错分类：初选对（1/3）时，主持人开的只是排除一只羊，换必输；初选错（2/3）时，主持人只能打开唯一那扇羊门，剩下那扇必是车，换必赢。两类一加权，换的胜率就是 2/3。这个论证只用两条规则：主持人一定开羊门、一定给换的机会。</p><p>想验证就做贝叶斯核算：设你选 1 号、主持人开了 3 号。车在 1 号时他开 3 号的概率是 1/2；车在 2 号时他只能开 3 号，概率 1；车在 3 号时他不可能开 3 号，概率 0。用 1/3 先验加权得到 1/6、1/3、0，归一化后是 1/3 与 2/3，与分类讨论完全一致。</p><p>把门数放大到 100，直觉就回来了：你选 1 扇，主持人一口气打开另外 98 扇山羊门，只留你没选的那 1 扇。你最初选中车的概率只有 1/100，其余 99/100 的概率质量全被挤到主持人特意留下的那扇门上，换的胜率是 99/100。</p></div>
+</section>
+
+<details class="answer">
+  <summary>展开答案</summary>
+  <div class="prose"><p>结论：换。坚持原门胜率 1/3，换门胜率 2/3，两者相差 1/3。原因是主持人的开门不是随机的，它把原本属于另外两扇门的 2/3 概率全部集中到了他没打开的那一扇上。</p><p>可照做的判断流程（不需要算公式）：①记住初选时选中汽车的概率只有 1/3；②若初选正确（1/3），主持人开的必是羊门、剩下那扇也是羊，换必输；③若初选错误（2/3），主持人只能开唯一那扇羊门，剩下那扇必是车，换必赢；④所以只要『主持人必开羊门且必给换的机会』这条规则成立，就无条件换。</p><p>玩多局的期望：重复 N 局且始终换门，期望赢 2N/3 局；N=300 时约赢 200 局，始终不换约赢 100 局。注意这是期望与长期频率，不是保证——连玩 3 局都换也可能全输，概率是 1/27；单局没有『最坏情况』，只有概率分布。</p><p>规则一改结论就变：若主持人不知道车在哪，只是随手打开一扇没选的门、结果恰好是羊，那么换与不换各 1/2；若主持人只在你初选正确时才假惺惺给你换的机会，换门胜率是 0。可见这题的概率模型必须把主持人的行为策略写进去，缺了它题目本身不完整。</p></div>
+</details>
+
+<section class="block">
+  <h2 class="h2">可迁移的思维</h2>
+  <ul class="bullet"><li>条件概率要按『该信息在各假设下出现的概率』加权，不能只看信息内容本身。</li><li>主持人的行为规则是模型的一部分，选择偏差会大幅改变后验。</li><li>分类讨论代替贝叶斯：按『初选对/错』分成两类，通常比套公式更稳。</li><li>把规模放大做直觉检验：3 扇门想不清就换成 100 扇门。</li><li>概率不是保证：2/3 是长期频率，单局仍然可能输。</li><li>先确认规则再算概率：主持人是否知情、是否必给机会，直接决定答案。</li></ul>
+  <h2 class="h2">变体</h2><ul class="bullet"><li>100 扇门版本：你选 1 扇，主持人打开另外 98 扇山羊门，换门胜率 99/100。</li><li>主持人不知情、随手开一扇且恰好开出山羊：换与不换各 1/2，因为『他恰好没开出车』这件事本身在筛选样本。</li><li>邪恶主持人：只有你初选正确时才给你换的机会，换门胜率 0；这类变体说明『行为规则』必须写进题面。</li><li>4 扇门、主持人开 1 扇羊门后让你在剩下 2 扇里换：留在原门胜率 1/4，换到任意一扇胜率 3/8，此时连『换哪扇』都成了问题，说明门的数量和主持人策略一起决定答案。</li><li>若主持人被允许开出汽车（不保证是羊），题目就无解，因为他的策略没有被约束，概率无从更新。</li></ul>
+</section>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

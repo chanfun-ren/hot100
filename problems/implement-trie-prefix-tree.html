@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>实现 Trie (前缀树) Implement Trie (Prefix Tree) · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/graph.html">图论</a>
+  <h1>实现 Trie (前缀树) <span class="q-num">#208</span></h1>
+  <div class="q-meta"><span class="badge b-medium">中等</span><span class="q-en">Implement Trie (Prefix Tree)</span></div>
+  <div class="q-tags"><span class="tag">设计</span><span class="tag">字典树</span><span class="tag">哈希表</span><span class="tag">字符串</span></div>
+  <p class="q-brief">实现一个前缀树（Trie）：insert(word) 插入单词；search(word) 判断这个单词是否被完整插入过；startsWith(prefix) 判断是否有已插入的单词以该前缀开头。word 与 prefix 只含小写字母，单串长度 1 ~ 2000，三个操作合计最多 3×10⁴ 次调用。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>Trie 的本质是「把公共前缀合并成一棵多叉树」：每个节点代表一个前缀，从根走到某个节点的路径拼起来就是该前缀。于是 search 与 startsWith 的差别只剩一个标记——走到终点后，前者要求这个节点是某个单词的结尾（isEnd），后者只要求路径存在。</p><p>为什么值得用 Trie 而不是哈希集合？如果只需要判存在，哈希集合每次 O(L) 也够；但 startsWith 用哈希表就只能把所有前缀都存一份（做法一），空间涨到 O(ΣL²)，而 Trie 共享前缀、空间只跟去重后的字符数有关，还天然支持「按前缀枚举所有单词」「求最长公共前缀」这类扩展。</p><p>实现上的取舍在「孩子」用什么装：定长数组 children[26] 查询 O(1)、代码最短，代价是每个节点固定 26 个指针；换成 unordered_map 后空间只与真实边数有关，但每次下楼多一次哈希，而且当字符集很大（Unicode）时数组根本开不出来。面试里先写数组版、再说明什么场景该换 map，是最稳的答法。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a><a href="#ap3">3</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>哈希集合存全部单词与全部前缀</h3>
+    </div>
+    <p class="ap-idea">insert 时把 word 塞进 words，并枚举它的每个前缀（长度 1 到 L）塞进 prefixes；search 直接查 words，startsWith 直接查 prefixes。完全不建树，十行以内且一定正确；但空间是 O(ΣL²)——每个前缀都是一份独立的字符串，2000 字符的单词会额外存 2000 个平均长度 1000 的前缀，而且丢掉了共享前缀的结构，无法支持「按前缀枚举单词」。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 insert O(L²)（L 次字符串哈希，每次 O(L)），search/startsWith O(L)，空间 O(ΣL²)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 设计题：LeetCode 要求提交 class Trie 本体，本题没有 class Solution 包装
+// 解法一：两个哈希集合，分别存完整单词和它的全部前缀
+class Trie {
+public:
+    void insert(const string&amp; word) {
+        words.insert(word);
+        for (int len = 1; len &lt;= (int)word.size(); ++len) {
+            prefixes.insert(word.substr(0, len));   // 每插一个词就多存 L 个前缀串
+        }
+    }
+
+    bool search(const string&amp; word) { return words.count(word) &gt; 0; }
+
+    bool startsWith(const string&amp; prefix) { return prefixes.count(prefix) &gt; 0; }
+
+private:
+    unordered_set&lt;string&gt; words;
+    unordered_set&lt;string&gt; prefixes;
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>26 叉指针数组 + isEnd（推荐）</h3>
+    </div>
+    <p class="ap-idea">每个节点持有一个 Trie* children[26] 数组和一个 bool isEnd。insert 从根出发，对每个字符 c 取下标 c - &#x27;a&#x27;，孩子为空就 new 一个，然后继续下楼，最后一个节点把 isEnd 置 true。search 与 startsWith 共用一个「沿字符下楼」的 walk：走不通返回空，走通了 search 再额外检查 isEnd。每次操作严格 O(L)，与已插入的单词数量无关。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 每次操作 O(L)，空间 O(节点数 × 26) 个指针（节点数不超过去重后的总字符数）</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 设计题：LeetCode 要求提交 class Trie 本体，本题没有 class Solution 包装
+// 解法二：26 叉指针数组 + isEnd，每次操作严格 O(L)
+class Trie {
+public:
+    void insert(const string&amp; word) {
+        Trie* node = this;
+        for (char c : word) {
+            Trie*&amp; child = node-&gt;children[c - &#x27;a&#x27;];   // 取引用，省掉一次重复下标访问
+            if (!child) child = new Trie();
+            node = child;
+        }
+        node-&gt;isEnd = true;
+    }
+
+    bool search(const string&amp; word) {
+        Trie* node = walk(word);
+        return node &amp;&amp; node-&gt;isEnd;   // 走得到还不够，必须是某个单词的结尾
+    }
+
+    bool startsWith(const string&amp; prefix) { return walk(prefix) != nullptr; }
+
+private:
+    Trie* children[26] = {};   // 值初始化，26 个孩子全部为空
+    bool isEnd = false;
+
+    Trie* walk(const string&amp; s) {
+        Trie* node = this;
+        for (char c : s) {
+            node = node-&gt;children[c - &#x27;a&#x27;];
+            if (!node) return nullptr;
+        }
+        return node;
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap3">
+    <div class="ap-head">
+      <span class="ap-no">解法 3</span>
+      <h3>unordered_map 稀疏孩子表</h3>
+    </div>
+    <p class="ap-idea">把定长数组换成哈希表，只给真实存在的字符建边，空间从固定 26 个指针降到 O(节点数)；代价是每次下楼多一次哈希，常数比数组版大几倍，好处是字符集变大（数字、大小写混合、Unicode）时不用改一行代码。注意查询要用 find 而不是 operator[]，后者在 const 对象上无法编译，且会悄悄插入空条目。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 每次操作 O(L)（期望），空间 O(节点数)（每个节点一张小哈希表）</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 设计题：LeetCode 要求提交 class Trie 本体，本题没有 class Solution 包装
+// 解法三：unordered_map 存孩子，空间只跟真实边数有关
+class Trie {
+public:
+    void insert(const string&amp; word) {
+        Trie* node = this;
+        for (char c : word) {
+            Trie*&amp; child = node-&gt;children[c];   // 不存在的字符会被默认插入 nullptr
+            if (!child) child = new Trie();
+            node = child;
+        }
+        node-&gt;isEnd = true;
+    }
+
+    bool search(const string&amp; word) {
+        const Trie* node = walk(word);
+        return node &amp;&amp; node-&gt;isEnd;
+    }
+
+    bool startsWith(const string&amp; prefix) { return walk(prefix) != nullptr; }
+
+private:
+    unordered_map&lt;char, Trie*&gt; children;
+    bool isEnd = false;
+
+    // const 对象上不能用 operator[]（它会插入条目），所以这里必须用 find
+    const Trie* walk(const string&amp; s) const {
+        const Trie* node = this;
+        for (char c : s) {
+            auto it = node-&gt;children.find(c);
+            if (it == node-&gt;children.end()) return nullptr;
+            node = it-&gt;second;
+        }
+        return node;
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">26 叉数组版：insert 里用 Trie*&amp; 拿到孩子的引用，一行完成「没有就新建」，search 与 startsWith 共用一个 walk，全类不到 25 行；复杂度严格 O(L)、没有哈希开销，是面试里最容易默写也最不容易写错的版本。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>search 与 startsWith 的区别只在末尾那个 isEnd：把 startsWith 也写成检查 isEnd，只插入 apple 之后查 app 会错判成 false。</li><li>insert 里必须 new 出节点并把指针挂到 children 上，不要按值传递或拷贝 Trie 节点——26 个指针的浅拷贝会让两个对象共享同一棵子树，析构和后续插入都会乱套。</li><li>用 children[c - &#x27;a&#x27;] 前要先确认字符范围：本题保证只有小写字母，换成任意 ASCII 就要把数组开到 128，否则下标为负会越界写。</li><li>空串要单独想清楚：题目保证长度 ≥ 1；如果允许插入空串，插入后必须把根节点的 isEnd 置 true，search(&quot;&quot;) 才会返回 true。</li><li>数组版每个节点固定 26 个指针（约 208 字节），节点数等于去重后的总字符数；面试官问「10⁶ 个单词怎么省内存」时，答案就是换 unordered_map 或把单链压缩成 radix tree。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如何支持通配符查询（. 匹配任意一个字母）？（search 改成递归：遇到点号就枚举 26 个孩子的存在性，最坏退化成指数搜索，需要配合记忆化）</li><li>如何统计以某个前缀开头的单词个数？（节点上加一个 cnt，insert 沿途每经过一个节点就加一，查询时直接读终点的 cnt）</li><li>内存吃紧时怎么优化？（换 unordered_map 稀疏表，或用「双数组 Trie」、把只有一个孩子的链压缩成一条边的 radix tree）</li><li>怎么删除一个单词？（先把终点 isEnd 置 false，再自底向上剪掉「没有孩子且不是单词结尾」的节点；不能整条链直接删，因为前缀可能被其他单词共享）</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn" href="course-schedule.html"><span>← 上一篇</span><b>课程表</b></a><a class="pn pn-next" href="rotting-oranges.html"><span>下一篇 →</span><b>腐烂的橘子</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

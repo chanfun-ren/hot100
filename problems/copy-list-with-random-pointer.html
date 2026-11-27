@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>随机链表的复制 Copy List with Random Pointer · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/linked-list.html">链表</a>
+  <h1>随机链表的复制 <span class="q-num">#138</span></h1>
+  <div class="q-meta"><span class="badge b-medium">中等</span><span class="q-en">Copy List with Random Pointer</span></div>
+  <div class="q-tags"><span class="tag">链表</span><span class="tag">哈希表</span><span class="tag">原地修改</span></div>
+  <p class="q-brief">给定一个特殊单链表的头节点 head，每个节点除 next 外还有一个 random 指针，可能指向链中任意节点或为空。要求返回这条链的深拷贝：n 个全新节点，next 与 random 的相对结构完全一致，且原链表不能被修改。节点数在 [0, 1000] 内，节点值为整数。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>这题比普通的链表复制多了一个维度：next 是一条线，random 是一张任意的网。如果只复制 next，走一遍就够了；可 random 可以指向后面还没创建的节点，也可以指回前面，所以「边遍历边复制」会拿到一个尚不存在的目标，必须先把节点全部造出来、再统一连线。</p><p>有了「原节点」到「副本节点」的映射，两个问题一起消失：next 的副本就是 map[cur-&gt;next]，random 的副本就是 map[cur-&gt;random]，空指针单独处理即可。这也是「深拷贝带环/带交叉引用的对象图」的标准套路——Python 的 deepcopy 内部就是靠一张 memo 表避免无限递归的。</p><p>想省掉这张表，就得让原节点自己携带「我的副本是谁」这个信息：把副本插在每个原节点后面，random 的副本自然就是 random-&gt;next，最后再把两条链拆开。本质上是拿「临时修改链表结构」换「O(n) 的哈希表」，这也是面试官最想听到的进阶答案。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a><a href="#ap3">3</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>先复制 next 链，再按下标补 random</h3>
+    </div>
+    <p class="ap-idea">第一遍照着 next 链把节点全部 new 出来，第二遍对每个原节点数出它的 random 是链上第几个节点，再在副本链上走同样多步接上。完全不需要额外数据结构，但每确定一个 random 都要 O(n) 扫描，整体 O(n²)；n = 1000 时约 10⁶ 步能过，换成 10⁵ 就必然超时，只能用来展示「为什么需要映射」。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n²)，空间 O(1)（不计返回的链表）</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：先复制 next 链，再按 random 的下标补指针，时间 O(n²)，空间 O(1)（不计结果）
+class Solution {
+public:
+    Node* copyRandomList(Node* head) {
+        Node dummy(0);
+        Node* tail = &amp;dummy;
+        // 第一遍只复制 next 链，random 稍后再说
+        for (Node* cur = head; cur; cur = cur-&gt;next) {
+            tail-&gt;next = new Node(cur-&gt;val);
+            tail = tail-&gt;next;
+        }
+        // 第二遍：random 指向原链第几个节点，副本就走到第几个节点
+        Node* copy = dummy.next;
+        for (Node* cur = head; cur; cur = cur-&gt;next, copy = copy-&gt;next) {
+            copy-&gt;random = nullptr;
+            if (!cur-&gt;random) continue;
+            int steps = 0;
+            for (Node* p = head; p != cur-&gt;random; p = p-&gt;next) ++steps;
+            Node* target = dummy.next;
+            while (steps-- &gt; 0) target = target-&gt;next;
+            copy-&gt;random = target;
+        }
+        return dummy.next;
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>哈希表两遍（推荐）</h3>
+    </div>
+    <p class="ap-idea">第一遍遍历原链，为每个节点建副本并记下 原地址 → 副本地址 的映射；第二遍再遍历一次，把每个副本的 next 和 random 都通过映射查出来接上。两遍都是直线代码，边界只有「random 为空」和「next 为空」两处，十分钟内能写对，是面试里的首选版本，代价是一张 O(n) 的哈希表。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(n)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：哈希表两遍，时间 O(n)，空间 O(n)
+class Solution {
+public:
+    Node* copyRandomList(Node* head) {
+        if (!head) return nullptr;
+        unordered_map&lt;Node*, Node*&gt; copied;   // 原节点地址 -&gt; 副本地址
+        // 第一遍只建节点，保证连 random 时目标一定已经存在
+        for (Node* cur = head; cur; cur = cur-&gt;next) {
+            copied[cur] = new Node(cur-&gt;val);
+        }
+        // 第二遍用映射把 next 和 random 一次性接好，空指针单独处理
+        for (Node* cur = head; cur; cur = cur-&gt;next) {
+            copied[cur]-&gt;next = cur-&gt;next ? copied[cur-&gt;next] : nullptr;
+            copied[cur]-&gt;random = cur-&gt;random ? copied[cur-&gt;random] : nullptr;
+        }
+        return copied[head];
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap3">
+    <div class="ap-head">
+      <span class="ap-no">解法 3</span>
+      <h3>原地交织，O(1) 空间</h3>
+    </div>
+    <p class="ap-idea">把每个副本直接插在原节点后面，形成 原 → 副本 → 原 → 副本 的交织链；此时原节点 random 的副本恰好是 random-&gt;next，一趟就能补完所有 random；最后再一趟把交织链拆成原链和副本链。不需要哈希表，但三次指针操作环环相扣，拆链那一步写错就会断链或让副本的 next 指回原节点。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(1)（不计返回的链表）</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法三：原地交织复制，时间 O(n)，空间 O(1)
+class Solution {
+public:
+    Node* copyRandomList(Node* head) {
+        if (!head) return nullptr;
+        // 第一步：把副本插到原节点后面，形成 old -&gt; copy -&gt; old_next
+        for (Node* cur = head; cur; cur = cur-&gt;next-&gt;next) {
+            Node* copy = new Node(cur-&gt;val);
+            copy-&gt;next = cur-&gt;next;
+            cur-&gt;next = copy;
+        }
+        // 第二步：副本的 random = 原节点 random 的副本（即 random-&gt;next）
+        for (Node* cur = head; cur; cur = cur-&gt;next-&gt;next) {
+            if (cur-&gt;random) cur-&gt;next-&gt;random = cur-&gt;random-&gt;next;
+        }
+        // 第三步：把交织的两条链拆开，副本的 next 指向下一个副本
+        Node* copyHead = head-&gt;next;
+        for (Node* cur = head; cur; cur = cur-&gt;next) {
+            Node* copy = cur-&gt;next;
+            Node* nextOrigin = copy-&gt;next;
+            cur-&gt;next = nextOrigin;                    // 还原原链
+            copy-&gt;next = nextOrigin ? nextOrigin-&gt;next : nullptr;
+        }
+        return copyHead;
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">哈希表两遍是面试首选：结构清晰、边界少、十分钟内能写对，而且这个「先建节点再连线」的套路可以直接迁移到任意带交叉引用的对象深拷贝。如果面试官追问空间，再补上原地交织的三步走法，并强调最后一定要把原链还原。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>random 可能为空：连指针时必须写成 cur-&gt;random ? copied[cur-&gt;random] : nullptr，直接查表会把空指针当成键插进 map，后面再访问就拿到 nullptr 并继续解引用。</li><li>哈希表的键只能是原节点地址，不能是节点值：值相同的节点在这道题里完全合法，用 val 做键会让两个不同节点的 random 指向同一个副本。</li><li>原地交织法的第二步写 cur-&gt;next-&gt;random = cur-&gt;random，就指回了原节点而不是它的副本；正确写法是 cur-&gt;random-&gt;next，因为原节点的 random 后面紧跟着它的副本。</li><li>原地交织法拆链时要先把 nextOrigin = copy-&gt;next 存下来，再改 cur-&gt;next 和 copy-&gt;next；顺序颠倒会让 copy-&gt;next 指向错位，副本链后半段直接接回原链。</li><li>题目要求原链表不被修改：交织法虽然会临时插入节点，但最后必须把每个原节点的 next 还原，漏掉一个就会让调用方手里的链表多出副本节点。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果不用哈希表、要求 O(1) 额外空间，怎么复制？（原地交织三步：插入副本、补 random、拆链）</li><li>如果 random 允许指向链表之外的节点，深拷贝的语义该怎么定义？还有没有 O(1) 空间的写法？</li><li>如果 next 链本身带环，三种写法分别会怎样？（哈希表法两遍遍历都会死循环，需要先判环；下标法同样失效；交织法也要求链表有限）</li><li>为什么 Python 的 deepcopy 必须用 memo 表？不用记忆化直接递归复制一个自引用对象会发生什么？</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn" href="swap-nodes-in-pairs.html"><span>← 上一篇</span><b>两两交换链表中的节点</b></a><a class="pn pn-next" href="linked-list-cycle-ii.html"><span>下一篇 →</span><b>环形链表 II</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

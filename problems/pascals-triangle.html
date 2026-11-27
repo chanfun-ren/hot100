@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>杨辉三角 Pascal&#x27;s Triangle · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/dp.html">动态规划</a>
+  <h1>杨辉三角 <span class="q-num">#118</span></h1>
+  <div class="q-meta"><span class="badge b-easy">简单</span><span class="q-en">Pascal&#x27;s Triangle</span></div>
+  <div class="q-tags"><span class="tag">数组</span><span class="tag">动态规划</span><span class="tag">组合数学</span></div>
+  <p class="q-brief">给定行数 numRows，生成杨辉三角的前 numRows 行并返回。每行首尾都是 1，中间每个数等于它正上方与左上方两个数之和。1 &lt;= numRows &lt;= 30。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>杨辉三角本质是个二维递推：a[i][j] = a[i-1][j-1] + a[i-1][j]，边界 a[i][0] = a[i][i] = 1。看到「每个位置由上一行相邻两个位置决定」，条件反射就该是「按行从上往下推」，这是最省心的遍历顺序。</p><p>真正值得琢磨的是怎么把边界特判消掉。如果每行新建数组、再去读上一行的两个下标，就必须处理 j = 0 和 j = i 的越界；换成「只维护一行、每行末尾补一个 1、再倒着往前累加」，首尾的 1 自动就位，代码里一个 if 都不需要。</p><p>逆序是这套写法的灵魂：更新 row[j] 时要用上一行的 row[j-1]，正序会先把 row[j-1] 改成新值，再拿它去算 row[j]，错误会沿着下标一路传染，输出整体变形。另外换个视角，第 i 行就是 (1+x)^i 的展开系数，于是每行也能用组合数 C(i, j) 独立算出来，完全不依赖上一行。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a><a href="#ap3">3</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>逐行构造（依赖上一行）</h3>
+    </div>
+    <p class="ap-idea">先放入只有 1 的第一行，之后每一行长度加一，首尾填 1，中间位置取上一行同列与前一列之和。这是最贴近定义的写法，逻辑一眼可懂；缺点是每行都要写首尾的处理，而且代码里同时出现 ans[i-1][j-1] 与 ans[i-1][j]，稍不留神就下标越界。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(numRows²)，空间 O(numRows²)，其中二维结果是题目要求返回的，无法省掉</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：逐行构造，直接依赖上一行，时间 O(numRows²)，空间 O(numRows²)
+class Solution {
+public:
+    vector&lt;vector&lt;int&gt;&gt; generate(int numRows) {
+        vector&lt;vector&lt;int&gt;&gt; ans;
+        if (numRows &lt;= 0) {
+            return ans;
+        }
+        ans.push_back({1});
+        for (int i = 1; i &lt; numRows; ++i) {
+            vector&lt;int&gt; row(i + 1, 1);          // 首尾先填 1，中间的格子再覆盖
+            for (int j = 1; j &lt; i; ++j) {
+                row[j] = ans[i - 1][j - 1] + ans[i - 1][j];
+            }
+            ans.push_back(row);
+        }
+        return ans;
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>单行原地滚动（推荐）</h3>
+    </div>
+    <p class="ap-idea">整个算法只保留一行 row：每轮先在末尾 push_back(1) 充当新的行尾，再从倒数第二个下标倒着往前做 row[j] += row[j-1]。倒序保证被加数 row[j-1] 仍是上一行的旧值，正序则会连锁污染。每轮结束后把 row 收进答案，额外空间就只有这一行。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(numRows²)，空间 O(numRows)（不计返回结果占用的空间）</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：单行原地滚动（推荐），时间 O(numRows²)，空间 O(numRows)（不计返回结果）
+class Solution {
+public:
+    vector&lt;vector&lt;int&gt;&gt; generate(int numRows) {
+        vector&lt;vector&lt;int&gt;&gt; ans;
+        vector&lt;int&gt; row;
+        for (int i = 0; i &lt; numRows; ++i) {
+            row.push_back(1);                   // 新的一行长度加一，行尾就是 1
+            // 必须逆序：此时 row[j-1] 还是上一行的旧值，正序会连锁污染
+            for (int j = i - 1; j &gt;= 1; --j) {
+                row[j] += row[j - 1];
+            }
+            ans.push_back(row);
+        }
+        return ans;
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap3">
+    <div class="ap-head">
+      <span class="ap-no">解法 3</span>
+      <h3>组合数直接算</h3>
+    </div>
+    <p class="ap-idea">第 i 行第 j 个数就是 C(i, j)，同一行内相邻两项满足 C(i, j) = C(i, j-1) × (i-j+1) / j，所以每一行都能从开头的 1 独立推出来，完全不需要上一行。注意必须先乘后除才能保证整除，乘法中间值要用 long long 承接。适合被追问「能不能不依赖二维表」的时候答出来。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(numRows²)，空间 O(1)（不计返回结果占用的空间）</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法三：组合数递推，时间 O(numRows²)，空间 O(1)（不计返回结果）
+class Solution {
+public:
+    vector&lt;vector&lt;int&gt;&gt; generate(int numRows) {
+        vector&lt;vector&lt;int&gt;&gt; ans(numRows);
+        for (int i = 0; i &lt; numRows; ++i) {
+            ans[i].resize(i + 1);
+            ans[i][0] = 1;
+            // 第 i 行就是 (1+x)^i 的系数：C(i, j) = C(i, j-1) * (i-j+1) / j
+            // 先乘后除才能保证整除；中间乘积最大约 1.2e9，用 long long 承接后再收窄，放宽 numRows 也不会溢出
+            for (int j = 1; j &lt;= i; ++j) {
+                ans[i][j] = (long long)ans[i][j - 1] * (i - j + 1) / j;
+            }
+        }
+        return ans;
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">推荐单行原地滚动：没有首尾特判，没有额外二维表，核心就三步——末尾补 1、逆序累加、收进答案。而且「为什么必须逆序」本身就是面试里能加分的一句话解释。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>逆序写成正序：row[j] += row[j-1] 若从 1 往上走，row[j-1] 已经是本行的新值，累加结果会连锁扩散，例如 numRows = 4 会得到 1 3 4 1 这种明显错误。</li><li>numRows = 1 时不能返回空数组，必须返回 [[1]]；循环里「先 push_back(1)、再倒序累加」的顺序保证第一行只剩孤零零的一个 1。</li><li>组合数写法里 (i - j + 1) 和 j 的位置不能交换，必须先乘后除；本题最大系数是 C(29, 14) = 77558760，中间乘积最大约 1.24×10⁹，都还在 int 范围内，但 numRows 一旦放宽到 40 以上就会溢出，所以统一用 long long 承接。</li><li>内层下标的上界是本行的 i，不是 numRows，两者混用会越界读到还没构造出来的行。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果只要求返回第 k 行（k 从 0 开始编号），能否在 O(k) 空间内完成？（就是推荐解去掉收集答案那一步，只留单行滚动）</li><li>如果只要求返回第 k 行的第 m 个数，能不能做到 O(m) 时间、O(1) 空间？（用组合数递推，从 1 开始逐项乘除）</li><li>杨辉三角和二项式展开是什么关系？（第 n 行恰好是 (a+b)^n 的各项系数，所以第 n 行第 m 个数等于 C(n, m)）</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn" href="climbing-stairs.html"><span>← 上一篇</span><b>爬楼梯</b></a><a class="pn pn-next" href="word-break.html"><span>下一篇 →</span><b>单词拆分</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

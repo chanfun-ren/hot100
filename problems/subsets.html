@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>子集 Subsets · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/backtracking.html">回溯</a>
+  <h1>子集 <span class="q-num">#78</span></h1>
+  <div class="q-meta"><span class="badge b-medium">中等</span><span class="q-en">Subsets</span></div>
+  <div class="q-tags"><span class="tag">数组</span><span class="tag">回溯</span><span class="tag">位运算</span><span class="tag">递归</span></div>
+  <p class="q-brief">给定一个元素互不相同的整数数组 nums（长度 1 ~ 10，元素范围 -10 ~ 10），返回它的幂集：全部 2ⁿ 个子集。子集之间的顺序、子集内部的顺序都不限，但同一个子集不能重复出现。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>幂集的规模是 2ⁿ：每个 nums[i] 要么进子集、要么不进，这个「选 / 不选」的二元决定构成了整棵搜索树。所以所有解法本质上都在枚举 n 个 bit 的全部组合，区别只在于用位运算显式枚举、用递归隐式枚举，还是用迭代逐个元素扩增。</p><p>回溯法有个容易写错的方向问题：子集问题要在「进入节点时」就收集答案，而不是等走到叶子；因为每个中间节点本身就是合法子集（空集、单元素、二元组都是）。这跟 46 全排列必须等到叶子才收集正好相反，写混了就会漏掉空集和所有短子集。</p><p>迭代倍增的思路值得单独记住：每加入一个元素 x，新幂集 = 旧幂集 ∪ {每个旧子集再并上 x}，答案数量每步翻倍。它不需要递归、不需要额外空间，是「组合枚举可以增量构造」这类问题的通用套路，也能直接推广到电话号码字母组合、笛卡尔积等场景。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a><a href="#ap3">3</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>二进制位掩码枚举</h3>
+    </div>
+    <p class="ap-idea">n 个元素对应 n 个 bit，枚举 mask 从 0 到 2ⁿ - 1，第 i 位为 1 表示把 nums[i] 放进当前子集。它把「选 / 不选」翻译成了最直接的计数，几乎没有思维负担，也完全不递归；代价是每个子集都要扫一遍 n 位，且 n 大了之后 1 &lt;&lt; n 会溢出 int，只适合 n ≤ 20 左右的小规模。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n × 2ⁿ)，空间 O(n)（每个子集临时用一次，不含返回结果）</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：二进制位掩码枚举，第 i 位为 1 表示选 nums[i]，时间 O(n × 2ⁿ)，空间 O(n)
+class Solution {
+public:
+    vector&lt;vector&lt;int&gt;&gt; subsets(vector&lt;int&gt;&amp; nums) {
+        int n = (int)nums.size();
+        vector&lt;vector&lt;int&gt;&gt; result;
+        for (int mask = 0; mask &lt; (1 &lt;&lt; n); ++mask) {
+            vector&lt;int&gt; subset;
+            for (int i = 0; i &lt; n; ++i) {
+                if (mask &gt;&gt; i &amp; 1) subset.push_back(nums[i]);
+            }
+            result.push_back(move(subset));   // 每个 mask 恰好对应一个子集
+        }
+        return result;
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>迭代倍增（逐个元素扩展）</h3>
+    </div>
+    <p class="ap-idea">先把空集放进答案，然后每遇到一个元素 x，就把「当前已有的每个子集」各复制一份并追加 x，追加出来的这些副本放回答案里。因为新元素要么出现在子集里、要么不出现，复制旧集合再补 x 恰好覆盖了「含 x」的那一半；内层循环必须先用 base = result.size() 锁定旧子集数量，否则会把本轮新增的也当旧集合继续复制。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n × 2ⁿ)（第 k 步要复制 2^(k-1) 个子集，总拷贝量 O(n × 2ⁿ)），空间 O(1) 额外空间（不计返回结果）</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：迭代倍增，每加一个元素就把已有子集各复制一份并追加它，时间 O(n × 2ⁿ)，空间 O(1)（不计结果）
+class Solution {
+public:
+    vector&lt;vector&lt;int&gt;&gt; subsets(vector&lt;int&gt;&amp; nums) {
+        vector&lt;vector&lt;int&gt;&gt; result{{}};       // 空集是「还没考虑任何元素」时唯一的子集
+        for (int x : nums) {
+            int base = (int)result.size();    // 先锁定旧子集数量，本轮新增的不再参与复制
+            for (int i = 0; i &lt; base; ++i) {
+                result.push_back(result[i]);  // 复制旧子集，再把它变成「含 x」的那一份
+                result.back().push_back(x);
+            }
+        }
+        return result;
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap3">
+    <div class="ap-head">
+      <span class="ap-no">解法 3</span>
+      <h3>DFS 回溯（推荐）</h3>
+    </div>
+    <p class="ap-idea">dfs(start, path)：进入节点先把当前 path 收录为一个子集，然后从 start 开始枚举下一个要加入的元素，加入、递归（传 i + 1 保证下标严格递增）、撤销。因为每次只能往后选，同一组下标只会出现一次，天然没有重复子集；且每个节点恰好对应一个子集，2ⁿ 个节点就是答案全集。加一行排序和跳过，它就能直接扩展到 90 题（含重复元素的幂集）。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n × 2ⁿ)，空间 O(n)（path 与递归栈，不含返回结果）</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法三：DFS 回溯，每个节点都是一个子集，时间 O(n × 2ⁿ)，空间 O(n)
+class Solution {
+public:
+    vector&lt;vector&lt;int&gt;&gt; subsets(vector&lt;int&gt;&amp; nums) {
+        vector&lt;vector&lt;int&gt;&gt; result;
+        vector&lt;int&gt; path;
+        dfs(nums, 0, path, result);
+        return result;
+    }
+
+private:
+    void dfs(const vector&lt;int&gt;&amp; nums, int start, vector&lt;int&gt;&amp; path,
+             vector&lt;vector&lt;int&gt;&gt;&amp; result) {
+        result.push_back(path);   // 进节点就收录，空集在第一层被收进来
+        for (int i = start; i &lt; (int)nums.size(); ++i) {
+            path.push_back(nums[i]);          // 选 nums[i]
+            dfs(nums, i + 1, path, result);   // 只能往后选，天然不重复
+            path.pop_back();                  // 撤销，换下一个候选
+        }
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">DFS 回溯：dfs 开头收集、循环里选、递归后撤销，五行主干，和 46 / 77 / 90 共用同一套骨架；面试官追问「数组有重复元素怎么办」时只需加一行排序加同层跳过，而位掩码和倍增法都做不到这种丝滑扩展。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>答案要在进入节点时收集（result.push_back(path) 放在 dfs 第一行），如果等 start == n 才收集，空集和所有短子集都会漏掉。</li><li>循环从 i = start 开始、递归传 i + 1，才能保证子集内部下标递增且不重复；写成从 0 开始或继续传 start 会产出大量重复子集。</li><li>位掩码版的上界是 1 &lt;&lt; n：n = 10 时 1024 没事，但如果 n 可能到 30 以上，1 &lt;&lt; n 会溢出 int，必须换 long long 或干脆放弃位掩码。</li><li>倍增法内层循环必须先锁定 base = result.size()；边遍历边 push_back 会让内层无限增长，程序直接卡死或爆内存。</li><li>结果顺序不限，但不同解法的输出顺序完全不同；本地对拍时不要假设某种顺序，先对每个子集排序再比较集合。</li><li>如果 nums 含重复元素（90 题），幂集必须去重：先排序，回溯时跳过同层的相同值 i &gt; start &amp;&amp; nums[i] == nums[i-1]，否则 [1,2,2] 会产出重复的 [2,2] 之类子集。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果数组含重复元素、要求不重复的子集（90 题）？（排序后回溯，循环里 i &gt; start &amp;&amp; nums[i] == nums[i-1] 就 continue）</li><li>如果要求按子集大小从小到大输出？（外层枚举长度 k，对每个 k 做组合枚举，或者收集后按 size 稳定排序）</li><li>如果只要求所有子集的元素和，不要求具体子集？（回溯时维护 running sum，每个节点记录一次，空间从 O(n × 2ⁿ) 降到 O(n)）</li><li>如果 n = 20 且内存紧张？（用位掩码流式生成、边生成边消费，不把 2²⁰ 个子集同时存在内存里）</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn" href="permutations.html"><span>← 上一篇</span><b>全排列</b></a><a class="pn pn-next" href="word-search.html"><span>下一篇 →</span><b>单词搜索</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

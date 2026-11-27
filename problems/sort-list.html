@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>排序链表 Sort List · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/linked-list.html">链表</a>
+  <h1>排序链表 <span class="q-num">#148</span></h1>
+  <div class="q-meta"><span class="badge b-medium">中等</span><span class="q-en">Sort List</span></div>
+  <div class="q-tags"><span class="tag">链表</span><span class="tag">排序</span><span class="tag">归并排序</span><span class="tag">分治</span></div>
+  <p class="q-brief">给定单链表头节点 head，把节点按值升序重排后返回新的头节点，要求时间 O(n log n) 并尽量少用额外空间。节点数在 [0, 5×10⁴]，节点值在 [-10⁵, 10⁵]，值可以重复，空链表返回空。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>数组能 O(n log n) 排序，靠的是随机访问：快排要按下标分区，堆排要按下标找父子。链表只能顺着 next 逐个走，这两条路都被堵死，剩下不需要随机访问的只有归并——切两半、各自排好、再把两条有序链接起来，全程只碰 next 指针。</p><p>链表归并还有个白送的好处：数组归并要开 O(n) 临时数组，链表归并只改 next 就能把节点原地串成有序链，合并本身是 O(1) 空间；真正耗空间的只有递归栈，而它是 O(log n) 而不是 O(n)。</p><p>所以这题的分数不在「归并」这个名字上，而在三处细节：快慢指针怎么切才能保证两段都非空、切完必须把中点 next 置空、合并收尾要整段接上。任意一处写错，都会得到死循环或者悄悄断掉的链。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a><a href="#ap3">3</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>转数组排序再重建链表</h3>
+    </div>
+    <p class="ap-idea">把每个节点指针按原顺序收进 vector，用标准库 sort 按 val 排好，再从头把相邻节点用 next 串起来、把尾部一格的 next 置空。写起来最快、最不容易错，适合当草稿或用来对拍其他解法；代价是 n 个节点要额外 O(n) 个指针，不满足题目的进阶要求。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n log n)，空间 O(n)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：转数组排序再重建链表，时间 O(n log n)，空间 O(n)
+class Solution {
+public:
+    ListNode* sortList(ListNode* head) {
+        vector&lt;ListNode*&gt; nodes;
+        for (ListNode* cur = head; cur; cur = cur-&gt;next) {
+            nodes.push_back(cur);
+        }
+        sort(nodes.begin(), nodes.end(), [](ListNode* a, ListNode* b) {
+            return a-&gt;val &lt; b-&gt;val;   // 只比较值，指针位置不重要
+        });
+        for (int i = 0; i + 1 &lt; (int)nodes.size(); ++i) {
+            nodes[i]-&gt;next = nodes[i + 1];
+        }
+        if (nodes.empty()) return nullptr;
+        nodes.back()-&gt;next = nullptr;   // 新尾巴必须断开，否则残留旧后继成环
+        return nodes.front();
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>自顶向下归并排序（推荐）</h3>
+    </div>
+    <p class="ap-idea">先给递归函数定好语义：sortList(head) 返回「以 head 为头的这条链排好序后的新头」。用快慢指针找到中点，把链断成两半，递归排好两半，再把两条有序链合并。递归深度是 log n（n = 5×10⁴ 时只有 16 层），比「拆到单节点再回溯」的写法省栈，代码短且分治结构一眼可见。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n log n)，空间 O(log n)（递归栈）</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：自顶向下归并排序，时间 O(n log n)，空间 O(log n)
+class Solution {
+public:
+    ListNode* sortList(ListNode* head) {
+        if (!head || !head-&gt;next) return head;   // 0 或 1 个节点天然有序
+        ListNode* slow = head;
+        ListNode* fast = head-&gt;next;             // 从 next 起步，保证两节点时左半段非空
+        while (fast &amp;&amp; fast-&gt;next) {
+            slow = slow-&gt;next;
+            fast = fast-&gt;next-&gt;next;
+        }
+        ListNode* right = slow-&gt;next;
+        slow-&gt;next = nullptr;                    // 切成两条互不相连的链，否则 merge 会绕回来
+        return mergeTwo(sortList(head), sortList(right));
+    }
+
+private:
+    ListNode* mergeTwo(ListNode* a, ListNode* b) {
+        ListNode dummy(0);
+        ListNode* tail = &amp;dummy;
+        while (a &amp;&amp; b) {
+            if (a-&gt;val &lt;= b-&gt;val) {
+                tail-&gt;next = a;
+                a = a-&gt;next;
+            } else {
+                tail-&gt;next = b;
+                b = b-&gt;next;
+            }
+            tail = tail-&gt;next;
+        }
+        tail-&gt;next = a ? a : b;   // 剩下那条已有序，整段接上即可
+        return dummy.next;
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap3">
+    <div class="ap-head">
+      <span class="ap-no">解法 3</span>
+      <h3>自底向上归并（O(1) 空间）</h3>
+    </div>
+    <p class="ap-idea">把递归换成迭代：先数出链长 n，再让归并段长 step 从 1 开始倍增，每一轮从左到右把相邻两段长为 step 的链合并，并用 prev 把合并结果接回主干。因为每轮都从 dummy 重新开始串，系统栈被彻底消掉，额外空间只剩几个指针，正好回答题目的进阶要求，代价是要自己处理「不足 step 的尾巴」。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n log n)，空间 O(1)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法三：自底向上归并，时间 O(n log n)，空间 O(1)
+class Solution {
+public:
+    ListNode* sortList(ListNode* head) {
+        int n = 0;
+        for (ListNode* cur = head; cur; cur = cur-&gt;next) ++n;
+        ListNode dummy(0);
+        dummy.next = head;
+        for (int step = 1; step &lt; n; step &lt;&lt;= 1) {   // 段长 1,2,4,8 逐层翻倍
+            ListNode* prev = &amp;dummy;                 // 每轮重新从哑头开始串
+            ListNode* cur = dummy.next;
+            while (cur) {
+                ListNode* left = cur;
+                ListNode* right = split(left, step);  // 截下长 step 的左段，right 是右段起点
+                cur = split(right, step);             // 截下右段，cur 留给下一组
+                prev = mergeTwo(left, right, prev);   // 合并结果接到 prev 后面，返回新链尾
+            }
+        }
+        return dummy.next;
+    }
+
+private:
+    // 从 head 起数 step 个节点并断开，返回第 step + 1 个节点（不足则返回空）
+    ListNode* split(ListNode* head, int step) {
+        for (int i = 1; head &amp;&amp; i &lt; step; ++i) head = head-&gt;next;
+        if (!head) return nullptr;
+        ListNode* rest = head-&gt;next;
+        head-&gt;next = nullptr;
+        return rest;
+    }
+
+    // 把两条有序链按序接到 prev 之后，返回合并后的尾节点
+    ListNode* mergeTwo(ListNode* a, ListNode* b, ListNode* prev) {
+        ListNode* tail = prev;
+        while (a &amp;&amp; b) {
+            if (a-&gt;val &lt;= b-&gt;val) {
+                tail-&gt;next = a;
+                a = a-&gt;next;
+            } else {
+                tail-&gt;next = b;
+                b = b-&gt;next;
+            }
+            tail = tail-&gt;next;
+        }
+        tail-&gt;next = a ? a : b;
+        while (tail-&gt;next) tail = tail-&gt;next;   // 走到真正的尾巴，交给下一组继续接
+        return tail;
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">面试默认写自顶向下归并：递归让「切一半、排两半、合并」三个动作各占一行，快慢指针加一个 merge 辅助函数就结束了，16 层栈深在 n = 5×10⁴ 时既不会爆栈也几乎不占内存。如果面试官追问「不许递归、O(1) 空间」，再把解法三的 step 倍增法补上，两者共用同一份 merge 逻辑。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>快慢指针的 fast 必须从 head-&gt;next 起步（或换一种写法保证长度为 2 时左半段非空）。若 fast 和 slow 都从 head 起步，两节点链表会切出「左半段还是整条链」，递归无限进行。</li><li>断开中点时必须写 slow-&gt;next = nullptr。漏了这一句，两条子链还共享节点，merge 会顺着 next 走回已经排好的部分，出现环或者死循环。</li><li>merge 收尾要用 tail-&gt;next = a ? a : b 把剩余整段接上，不能只挂一个节点就返回——剩下那条本来就有序，逐个搬只是白费时间。</li><li>转数组的解法别忘了把最后一个节点的 next 置空，否则新尾巴还连着旧后继、链尾成环；空链表要返回 nullptr 而不是 nodes.front()。</li><li>自底向上版每一轮都要把 prev 重置为 &amp;dummy，且 split 必须能正确处理「不足 step 个节点」的尾巴，否则最后一组会被重复合并、节点接错。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>为什么链表上不用快排或堆排？快排要随机访问和元素交换，堆排要按下标定位父子，链表上都得先转成数组，等于绕回解法一。</li><li>如果允许只改节点里的值而不重连指针，复杂度会变成多少？这样还算不算「排序链表」，面试官为什么通常禁止？</li><li>自底向上版的 split 与 merge 各自维护什么不变量？怎么证明总时间是 O(n log n) 而不是 O(n log² n)？</li><li>如果链表长到百万级、且运行环境栈很小，递归版还能用吗？栈里每一帧存了什么？</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn" href="lru-cache.html"><span>← 上一篇</span><b>LRU 缓存</b></a><a class="pn pn-next" href="merge-k-sorted-lists.html"><span>下一篇 →</span><b>合并 K 个升序链表</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>全排列 Permutations · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/backtracking.html">回溯</a>
+  <h1>全排列 <span class="q-num">#46</span></h1>
+  <div class="q-meta"><span class="badge b-medium">中等</span><span class="q-en">Permutations</span></div>
+  <div class="q-tags"><span class="tag">数组</span><span class="tag">回溯</span><span class="tag">递归</span></div>
+  <p class="q-brief">给定一个元素互不相同的整数数组 nums（长度 1 ~ 6，元素范围 -10 ~ 10），返回它的所有全排列，共 n! 个，答案的整体顺序不限，每个排列内部按选数的先后排列。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>全排列的搜索树是「每个位置挑一个还没用过的数」：第 1 层有 n 个选择，第 2 层 n-1 个，叶子共 n! 个，所以任何算法都逃不掉 O(n × n!) 的成本——每个叶子都要拷贝 n 个数。面试里真正能优化的只有两件事：中间状态怎么表示、每个叶子怎么生成。</p><p>回溯的三件套是路径、选择列表、终止条件。used 数组版把这三样逐字翻译成代码，最直白；交换版只用一个下标 start 就同时表达了「已选前缀」和「剩余集合」——nums[0..start) 是定好的前缀，nums[start..n) 是还能选的数，于是整张 used 表被省掉了。</p><p>交换法的代价是输出不再按字典序，而且递归过程中数组内容一直在变；如果需要字典序（比如 60 题按序号取第 k 个排列），就得先排序并用 used 版按值从小到大枚举，或者直接用 next_permutation 与康托展开。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a><a href="#ap3">3</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>回溯 + used 数组</h3>
+    </div>
+    <p class="ap-idea">用 path 记录已经选好的数字，用 used 标记哪些下标已经被用过；每层循环扫描所有下标，跳过 used[i]，把 nums[i] 放进 path、标记、递归、再撤销。终止条件是 path.size() == n，此时 path 就是一个完整排列。它最贴合「路径 + 选择列表 + 终止条件」的标准回溯模板，缺点是每次选数都要 O(n) 扫描整张 used 表。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n × n!)，空间 O(n)（path、used 与递归栈）</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：回溯 + used 数组，path 记已选数字，时间 O(n × n!)，空间 O(n)
+class Solution {
+public:
+    vector&lt;vector&lt;int&gt;&gt; permute(vector&lt;int&gt;&amp; nums) {
+        vector&lt;vector&lt;int&gt;&gt; result;
+        vector&lt;int&gt; path;
+        vector&lt;bool&gt; used(nums.size(), false);
+        dfs(nums, used, path, result);
+        return result;
+    }
+
+private:
+    void dfs(const vector&lt;int&gt;&amp; nums, vector&lt;bool&gt;&amp; used, vector&lt;int&gt;&amp; path,
+             vector&lt;vector&lt;int&gt;&gt;&amp; result) {
+        if (path.size() == nums.size()) {
+            result.push_back(path);   // 长度够了，这一支就是一个完整排列
+            return;
+        }
+        for (int i = 0; i &lt; (int)nums.size(); ++i) {
+            if (used[i]) continue;    // 已经在路径里的下标不能再选
+            used[i] = true;
+            path.push_back(nums[i]);
+            dfs(nums, used, path, result);
+            path.pop_back();          // 撤销，把选择权交还给同层的下一个分支
+            used[i] = false;
+        }
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>回溯 + 原地交换（推荐）</h3>
+    </div>
+    <p class="ap-idea">dfs(start) 维护一个不变量：nums[0..start) 是已经确定的前缀，nums[start..n) 是剩余可选集合。每层把 i 从 start 枚举到 n-1，swap(nums[start], nums[i]) 把候选换到当前空位，递归 start + 1，回来后再 swap 复原。start 走到 n 时 nums 本身就是一个排列，直接收录。它省掉 used 数组和一层扫描，代码更短，但会打乱输入顺序，输出不保证字典序。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n × n!)，空间 O(n)（递归栈，不含返回结果）</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：回溯 + 原地交换，nums[0..start) 是已定前缀，时间 O(n × n!)，空间 O(n)
+class Solution {
+public:
+    vector&lt;vector&lt;int&gt;&gt; permute(vector&lt;int&gt;&amp; nums) {
+        vector&lt;vector&lt;int&gt;&gt; result;
+        dfs(nums, 0, result);
+        return result;
+    }
+
+private:
+    void dfs(vector&lt;int&gt;&amp; nums, int start, vector&lt;vector&lt;int&gt;&gt;&amp; result) {
+        if (start == (int)nums.size()) {
+            result.push_back(nums);   // 此时 nums 本身就是一个完整排列
+            return;
+        }
+        for (int i = start; i &lt; (int)nums.size(); ++i) {
+            swap(nums[start], nums[i]);       // 把候选换到当前空位，前缀扩一位
+            dfs(nums, start + 1, result);
+            swap(nums[start], nums[i]);       // 换回来，同层后面的候选才能看到原数组
+        }
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap3">
+    <div class="ap-head">
+      <span class="ap-no">解法 3</span>
+      <h3>排序 + std::next_permutation</h3>
+    </div>
+    <p class="ap-idea">先排序得到字典序最小的排列，然后 do-while 反复调用 next_permutation 并把当前数组收进答案，直到它返回 false（说明已经回到最初的排列）。五行写完，是这道题在 LeetCode 上最短的合法解；代价是算法细节全被标准库藏起来了，面试官问「next_permutation 怎么实现」时你得能答出「找最右升序对、在右侧找第一个更大的数交换、反转后缀」三步，而且它天然对重复元素去重，语义和「有重复的 47 题」并不通用。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n × n!)（共 n! 个排列，每个拷贝 O(n)，next_permutation 本身摊销 O(1)），空间 O(1) 额外空间（不计结果）</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法三：排序后用 std::next_permutation 逐排列枚举，时间 O(n × n!)，空间 O(1)（不计结果）
+class Solution {
+public:
+    vector&lt;vector&lt;int&gt;&gt; permute(vector&lt;int&gt;&amp; nums) {
+        sort(nums.begin(), nums.end());   // 必须从字典序最小的排列起步，否则前面的排列会丢
+        vector&lt;vector&lt;int&gt;&gt; result;
+        do {
+            result.push_back(nums);
+        } while (next_permutation(nums.begin(), nums.end()));
+        return result;
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">原地交换的回溯：它保留了「选择—递归—撤销」的骨架（面试官要看的就是这三步），又用 nums[0..start) 这个前缀边界替掉了 used 数组，少一个参数、少一次标记与清除，五行主干就能默写；next_permutation 虽然更短，但把算法藏进了标准库，只适合当加分彩蛋提一句。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>回溯后必须撤销：used 版要 path.pop_back() 配 used[i] = false，交换版要 swap 回来；漏掉任何一步，同层后面的兄弟分支都会拿到被污染的数组。</li><li>答案在 path.size() == n（或 start == n）时收集，不要在循环内部收集，否则最后一个数还没进去就返回了残缺前缀。</li><li>交换法的循环从 i = start 开始（不是 0），递归传 start + 1；写成从 0 开始会把同一组数字反复换位置，输出大量重复排列。</li><li>next_permutation 之前必须 sort：不排序只会枚举「当前排列之后」的那部分字典序，前面的排列全部丢失。</li><li>题目保证元素互不相同，所以不需要去重；但别把这套代码直接搬到 47 题（含重复元素），交换法在那里会产出重复排列，必须改成排序加同层跳过。</li><li>dfs 的 nums 一定要传引用：按值传 vector 会在每层递归拷贝整个数组，n = 8 时多出来的拷贝量相当可观，而且交换回去的也只是一个副本。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果数组里有重复元素、要求输出不重复的排列（47 题）怎么做？（先排序，used 版在循环里跳过 i &gt; 0 &amp;&amp; nums[i] == nums[i-1] &amp;&amp; !used[i-1]，保证同一层相同值只被选一次）</li><li>如果只要第 k 个排列（60 题）怎么做？（康托展开逐位定数：第 i 位有 (n-i-1)! 种后续，用 k 除以它取商直接定位，不用生成全部排列）</li><li>如果要求按字典序输出，回溯法要怎么改？（先排序，再按「从小到大」遍历候选；交换法做不到，因为交换会打乱顺序）</li><li>如何用 O(1) 额外空间求「下一个排列」？（三步：找最右的 nums[i] &lt; nums[i+1]、在右侧找第一个大于 nums[i] 的数交换、反转 i+1 之后的后缀）</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn" href="combination-sum.html"><span>← 上一篇</span><b>组合总和</b></a><a class="pn pn-next" href="subsets.html"><span>下一篇 →</span><b>子集</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

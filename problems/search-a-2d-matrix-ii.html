@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>搜索二维矩阵 II Search a 2D Matrix II · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/matrix.html">矩阵</a>
+  <h1>搜索二维矩阵 II <span class="q-num">#240</span></h1>
+  <div class="q-meta"><span class="badge b-medium">中等</span><span class="q-en">Search a 2D Matrix II</span></div>
+  <div class="q-tags"><span class="tag">矩阵</span><span class="tag">二分查找</span><span class="tag">双指针</span></div>
+  <p class="q-brief">给定 m×n 矩阵，每行从左到右升序、每列从上到下升序，判断 target 是否存在于矩阵中。m、n 均可达 300，元素与 target 在 int 范围内，行内与列内都允许出现重复值。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>先认清一件事：行列各自有序并不等于整体有序。第 i 行的最后一个元素完全可能比第 i+1 行的第一个元素大，所以不能把矩阵拉平做一次二分（那是另一道题 LC 74 才成立的前提）。这里真正能用的是偏序：一个格子不小于它左上方（正左、正上以及更远处）的所有元素，也不大于它右下方的所有元素。</p><p>要用上这个偏序，就必须找一个「一步就能排除一整行或一整列」的起点。右上角正是这个甜点：它同时是本行最大值和本列最小值，所以拿它和 target 一比，要么这一列全都不可能、要么这一行全都不可能，问题规模严格递减。对称地，左下角也可以，两个起点完全等价。</p><p>反例值得记住：从左上角出发时，右边和下边都变大，target 更小时两个方向都排除不掉，只能退化成回溯搜索，这也是很多人第一版写成指数级的原因。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a><a href="#ap3">3</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>暴力扫描</h3>
+    </div>
+    <p class="ap-idea">把 m×n 个格子全部看一遍，命中就直接返回 true。完全没用到有序性，只是用来在面试开头交代 baseline；m=n=300 时约 9×10⁴ 次比较，跑得过，但面试官接下来一定会追问「有序这个条件你打算怎么用」。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(m·n)，空间 O(1)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：暴力扫描每个格子，时间 O(m·n)，空间 O(1)
+class Solution {
+public:
+    bool searchMatrix(vector&lt;vector&lt;int&gt;&gt;&amp; matrix, int target) {
+        if (matrix.empty() || matrix[0].empty()) return false;
+        for (const auto&amp; row : matrix) {
+            for (int value : row) {
+                if (value == target) return true;
+            }
+        }
+        return false;
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>逐行二分</h3>
+    </div>
+    <p class="ap-idea">既然每行内部升序，就把矩阵看成 m 个独立的有序数组，对每一行做一次 lower_bound，命中即返回。再加一个剪枝：某行首元素已经大于 target 时，由于列也升序，后面所有行的首元素只会更大，可以直接跳出外层循环，实际比较次数常常不到 m·log n。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(m·log n)，空间 O(1)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：每行内部有序，逐行二分，时间 O(m·log n)，空间 O(1)
+class Solution {
+public:
+    bool searchMatrix(vector&lt;vector&lt;int&gt;&gt;&amp; matrix, int target) {
+        if (matrix.empty() || matrix[0].empty()) return false;
+        for (const auto&amp; row : matrix) {
+            // 行内升序，lower_bound 落在第一个不小于 target 的位置
+            auto it = lower_bound(row.begin(), row.end(), target);
+            if (it != row.end() &amp;&amp; *it == target) return true;
+            // 该行首元素已大于 target 时，下面所有行只会更大，可以整体收工
+            if (!row.empty() &amp;&amp; row.front() &gt; target) break;
+        }
+        return false;
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap3">
+    <div class="ap-head">
+      <span class="ap-no">解法 3</span>
+      <h3>右上角阶梯搜索（推荐）</h3>
+    </div>
+    <p class="ap-idea">起点选在右上角 (0, n-1)：它是本行最大值、本列最小值，一次比较就能判定「目标不可能在这一列」（当前值更大，整列向下只会更大）或「目标不可能在这一行」（当前值更小，整行向左只会更小），随后整列左移或整行下移。行下标只增、列下标只减，路径总长不超过 m+n，全程只维护两个下标，不需要任何额外容器。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(m+n)，空间 O(1)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法三：从右上角出发的阶梯搜索，时间 O(m+n)，空间 O(1)
+class Solution {
+public:
+    bool searchMatrix(vector&lt;vector&lt;int&gt;&gt;&amp; matrix, int target) {
+        if (matrix.empty() || matrix[0].empty()) return false;
+        int row = 0;
+        int col = (int)matrix[0].size() - 1;   // 右上角：本行最大、本列最小
+        while (row &lt; (int)matrix.size() &amp;&amp; col &gt;= 0) {
+            int value = matrix[row][col];
+            if (value == target) return true;
+            if (value &gt; target) --col;         // 这一列当前及以下全都更大，整列砍掉
+            else ++row;                        // 这一行当前及左侧全都更小，整行砍掉
+        }
+        return false;
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">右上角阶梯搜索是这题的标准答案：循环体内只有一次比较加一次自增或自减，没有二分边界、没有递归、没有额外空间，「每走一步砍掉一行或一列」的画面感极强，面试时边画边讲几乎不会被问倒。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>起点必须取右上角或左下角。从左上角出发时右边和下边同时变大，target 更小时两个方向都排除不掉，会退化成指数级回溯。</li><li>循环条件要同时卡住两个方向：row &lt; m 且 col &gt;= 0。只写 row &lt; m 时，col 一路减到 -1 就会越界读 matrix[row][-1]。</li><li>取 matrix[0].size() 之前要先判断 matrix 非空，否则这一步本身就是未定义行为；LeetCode 数据保证 m,n ≥ 1，但白板手写和本地自测时最容易漏。</li><li>别写成「整体拉平后一次二分」：那只在「每行首元素大于上一行末元素」时成立，本题没有这个保证，拉平后数组并非有序。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果只保证每行有序、列完全无序，最优复杂度是多少？（逐行二分 O(m log n)，不存在更好的通用做法）</li><li>如果要求返回 target 出现的次数而不是真假，阶梯搜索还能直接用吗？（不能直接计数，需要对每一行分别二分出左右边界再累加）</li><li>如果矩阵大到 10⁹ 个元素、存在磁盘上且每次只能读一块，你会怎么改？（先对首列和末列各做一次二分，框出可能包含 target 的行区间，再只在区间内按块二分，把全表顺序扫变成少量随机块读）</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn" href="set-matrix-zeroes.html"><span>← 上一篇</span><b>矩阵置零</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

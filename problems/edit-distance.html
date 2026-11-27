@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>编辑距离 Edit Distance · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/multi-dp.html">多维动态规划</a>
+  <h1>编辑距离 <span class="q-num">#72</span></h1>
+  <div class="q-meta"><span class="badge b-medium">中等</span><span class="q-en">Edit Distance</span></div>
+  <div class="q-tags"><span class="tag">动态规划</span><span class="tag">字符串</span><span class="tag">编辑距离</span></div>
+  <p class="q-brief">给定两个单词 word1 和 word2（长度均不超过 500），返回把 word1 转成 word2 所需的最少操作数。每次操作可以是插入一个字符、删除一个字符或替换一个字符，三种操作代价都是 1，两个单词都可能为空。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>编辑距离是双串 DP 里最该背熟的一道：dp[i][j] 表示把 word1 的前 i 个字符改成 word2 的前 j 个字符的最少操作数，答案就是右下角。能这样定义，是因为任何最优编辑方案都可以从左往右拆：处理完两个前缀的前面部分后，只剩下两个末尾字符需要交代。</p><p>三种操作在转移里恰好各占一个方向：删掉 word1[i-1] 就变成 dp[i-1][j]，往 word1 末尾插入 word2[j-1] 就变成 dp[i][j-1]，把 word1[i-1] 替换成 word2[j-1] 就变成 dp[i-1][j-1]；而如果两个末尾字符本来就相等，那是白捡一个字符，直接取 dp[i-1][j-1]，绝不加一。记住「三个邻居 + 一次白捡」这张图，比背公式可靠得多。</p><p>边界经常被当成显然的：dp[i][0] = i（全部删掉），dp[0][j] = j（从空串逐个插入）。这两行写成 0 是最常见的错，而且只有空串用例才会暴露。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>二维 DP 填表</h3>
+    </div>
+    <p class="ap-idea">先铺好两条边界：word1 的前 i 个字符变空串要删 i 次，空串变 word2 的前 j 个字符要插 j 次。然后按 i、j 从小到大填表：末尾字符相同就直接继承 dp[i-1][j-1]；不同就在「替换（左上）、删除（上方）、插入（左方）」三个邻居里取最小再各加一。转移只用左边、上边、左上三个已算好的格子，填满表格右下角就是答案。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(mn)，空间 O(mn)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：二维 DP 填表，时间 O(mn)，空间 O(mn)
+class Solution {
+public:
+    int minDistance(string word1, string word2) {
+        int m = (int)word1.size(), n = (int)word2.size();
+        // dp[i][j]：把 word1 前 i 个字符改成 word2 前 j 个字符的最少操作数
+        vector&lt;vector&lt;int&gt;&gt; dp(m + 1, vector&lt;int&gt;(n + 1, 0));
+
+        for (int i = 0; i &lt;= m; ++i) dp[i][0] = i;  // 全部删掉
+        for (int j = 0; j &lt;= n; ++j) dp[0][j] = j;  // 从空串逐个插入
+
+        for (int i = 1; i &lt;= m; ++i) {
+            for (int j = 1; j &lt;= n; ++j) {
+                if (word1[i - 1] == word2[j - 1]) {
+                    dp[i][j] = dp[i - 1][j - 1];  // 末尾相同，白捡一个字符，不付代价
+                } else {
+                    // 三个邻居分别是：替换、删除 word1 的末字符、往 word1 末尾插入
+                    dp[i][j] = 1 + min(dp[i - 1][j - 1],
+                                  min(dp[i - 1][j], dp[i][j - 1]));
+                }
+            }
+        }
+        return dp[m][n];
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>滚动数组（推荐）</h3>
+    </div>
+    <p class="ap-idea">转移只依赖上一行与左上一格，所以整张表能原地压成一行。用 diagonal 变量在覆盖 dp[j] 之前接住它的旧值（即上一行的 dp[i-1][j]），这一列算完后它就成了下一列的左上角；dp[j-1] 是本行刚算出的值，对应「插入」方向。再让较短的串做列，额外空间降到 O(min(m, n))，内层循环依旧只有一次比较和一次三路取最小。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(mn)，空间 O(min(m, n))</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：滚动数组（推荐），时间 O(mn)，空间 O(min(m, n))
+class Solution {
+public:
+    int minDistance(string word1, string word2) {
+        // 让较短的串做列：编辑距离关于两个串对称，交换不影响答案
+        if (word2.size() &gt; word1.size()) swap(word1, word2);
+        int n = (int)word2.size();
+
+        // dp[j] 在每一行开始前代表 dp[i-1][j]，行内被原地改写成 dp[i][j]
+        vector&lt;int&gt; dp(n + 1);
+        for (int j = 1; j &lt;= n; ++j) dp[j] = j;  // 第 0 行：空串插入 n 次
+
+        for (int i = 1; i &lt;= (int)word1.size(); ++i) {
+            int diagonal = dp[0];  // 覆盖前的 dp[0]，即 dp[i-1][0]，也就是 j=1 的左上角
+            dp[0] = i;             // 第 i 行第 0 列：删掉前 i 个字符
+            for (int j = 1; j &lt;= n; ++j) {
+                int upper = dp[j];       // 覆盖前是上一行的 dp[i-1][j]
+                int leftUp = diagonal;   // dp[i-1][j-1]
+                diagonal = upper;        // 为下一列准备新的左上角
+                if (word1[i - 1] == word2[j - 1]) {
+                    dp[j] = leftUp;
+                } else {
+                    dp[j] = 1 + min(dp[j - 1], min(upper, leftUp));
+                }
+            }
+        }
+        return dp[n];
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">推荐滚动数组版：先讲清二维的三个邻居和两条边界，再现场压成一维——核心只是用 diagonal 接住被覆盖的对角线值，代码十几行同时回答了「转移怎么来的」和「空间还能不能省」两个必考题，而且每一步都能当场解释，不依赖任何记忆型的技巧。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>边界 dp[i][0] = i、dp[0][j] = j 不能写成 0；word1 为空串时答案应该是 word2 的长度，边界一错这个用例立刻挂。</li><li>字符相等时取 dp[i-1][j-1]，不能加一；替换多付的那 1 次代价只在两个末尾字符不等时才付，很多人把 +1 写在了 if 外面。</li><li>滚动数组里被覆盖前的 dp[j] 是上一行的值（对应 dp[i-1][j]），而 dp[j-1] 是本行刚算出的值（对应 dp[i][j-1]）。顺序搞反会少一条转移路径，答案只会偏大不会报错。</li><li>insert 和 delete 看起来是两个操作，其实是从两个不同方向走同一张表：dp[i][j-1] 与 dp[i-1][j]，代码里不需要显式区分「对哪个串操作」，也别为它们各写一个分支。</li><li>让较短的串做列之后，代码里所有下标都必须跟着交换后的 word1、word2 走；只换了一半就会出现比较错字符、而长度恰好相容的隐性 bug。</li><li>m、n 最大 500，二维表 250k 个 int 完全没问题，别为了省内存去用 char 存距离或者复用输入字符串。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果要输出具体的编辑步骤（在哪一步插入、删除、替换哪个字符），怎么改？保留二维表，从右下角回溯，每一步挑一个能让转移成立的邻居。</li><li>如果只允许插入和删除、不允许替换，答案会变成什么？变成 m + n - 2 * LCS(word1, word2)，用最长公共子序列就能算。</li><li>如果三种操作代价不同（插入 x、删除 y、替换 z），转移怎么改？把三处 1 换成对应代价即可，同时要注意 z 可能比「先删再插」更贵，min 会自己选对。</li><li>如果两个串都很长但差异很小，有没有比 O(mn) 更快的做法？可以提 Ukkonen 的带状 DP（只算对角线附近 2k+1 条带），或者先剪掉公共前后缀；另外要能回答「为什么不能像斐波那契那样只留两个变量」——转移需要整条上一行，不是常数个历史状态。</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn" href="minimum-path-sum.html"><span>← 上一篇</span><b>最小路径和</b></a><a class="pn pn-next" href="longest-common-subsequence.html"><span>下一篇 →</span><b>最长公共子序列</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

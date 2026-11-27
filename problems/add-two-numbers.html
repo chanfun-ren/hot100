@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>两数相加 Add Two Numbers · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/linked-list.html">链表</a>
+  <h1>两数相加 <span class="q-num">#2</span></h1>
+  <div class="q-meta"><span class="badge b-medium">中等</span><span class="q-en">Add Two Numbers</span></div>
+  <div class="q-tags"><span class="tag">链表</span><span class="tag">数学</span><span class="tag">模拟</span></div>
+  <p class="q-brief">两个非空单链表分别表示两个非负整数，数字按逆序存储，每个节点存一位十进制数（0~9）。返回表示两数之和的链表，同样按逆序存储。每条链节点数在 [1, 100] 内，数字没有前导零（数字 0 本身除外），因此结果可能比两条链都长一位。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>逆序存储是出题人送的礼物：链表头就是个位，而竖式加法正好从个位开始算，所以两条链可以同步往前走，既不需要反转，也不需要预先对齐长度——哪条链先走空，就把它当成 0 继续加。如果题目改成正序存储（445 题），这两份便利就全没了，得先用栈或反转把低位挪到前面。</p><p>真正的考点是进位：每一位的结果是「两个数字 + 上一位进位」，当前位存 sum % 10，传递给下一位的进位是 sum / 10。最高位相加之后仍可能进位，所以循环不能在两链都走空时结束，必须把 carry 也写进循环条件，否则 5 + 5 只会返回 0。</p><p>还有一个隐蔽的坑：节点数最多 100，意味着数值可以到 10¹⁰⁰ 量级，转成 long long 必然溢出。凡是「大数用链表或字符串表示」的题，都必须逐位模拟，不能图省事转成内置整数——面试官经常就是拿这一点来筛人。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>递归</h3>
+    </div>
+    <p class="ap-idea">把「加当前位」写成递归函数，参数是两条链的当前位置和进位：三样都空才返回 nullptr，否则算出 sum，建当前节点，next 由递归结果给出，进位作为参数传给下一层。写法和竖式逐位对应，也不需要哨兵；代价是递归深度等于较长链的长度，本题最多 100 层很安全，链表一长就要改成迭代。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(max(m,n))，空间 O(max(m,n))（递归栈）</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：递归逐位相加，时间 O(max(m,n))，空间 O(max(m,n))（递归栈）
+class Solution {
+public:
+    ListNode* addTwoNumbers(ListNode* l1, ListNode* l2) {
+        return add(l1, l2, 0);
+    }
+private:
+    ListNode* add(ListNode* a, ListNode* b, int carry) {
+        if (!a &amp;&amp; !b &amp;&amp; carry == 0) return nullptr;   // 三样都空才是真正的结束
+        int sum = carry + (a ? a-&gt;val : 0) + (b ? b-&gt;val : 0);
+        // 先建当前位，再把进位交给下一层，和手写竖式完全一致
+        ListNode* node = new ListNode(sum % 10);
+        node-&gt;next = add(a ? a-&gt;next : nullptr, b ? b-&gt;next : nullptr, sum / 10);
+        return node;
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>迭代 + 虚拟头节点（推荐）</h3>
+    </div>
+    <p class="ap-idea">用 dummy 挂住结果头，tail 指向结果尾，carry 初值 0。只要 l1、l2、carry 还有任意一个非空就继续：把存在的位取出来累加进 sum，算出新的 carry，再尾插一个 sum % 10 的节点。循环条件把 carry 包含进来之后，最高位的进位会自然多出一个节点，循环外面不需要任何补丁。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(max(m,n))，空间 O(1)（不计返回的结果链表）</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：迭代 + 虚拟头节点，时间 O(max(m,n))，空间 O(1)（不计结果链表）
+class Solution {
+public:
+    ListNode* addTwoNumbers(ListNode* l1, ListNode* l2) {
+        ListNode dummy(0);
+        ListNode* tail = &amp;dummy;
+        int carry = 0;
+        // carry 也进循环条件：最高位进位时还要再补一个节点
+        while (l1 || l2 || carry) {
+            int sum = carry;
+            if (l1) { sum += l1-&gt;val; l1 = l1-&gt;next; }
+            if (l2) { sum += l2-&gt;val; l2 = l2-&gt;next; }
+            carry = sum / 10;
+            tail-&gt;next = new ListNode(sum % 10);
+            tail = tail-&gt;next;
+        }
+        return dummy.next;
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">迭代 + 虚拟头节点：while (l1 || l2 || carry) 一个条件同时处理了「两链不等长」和「最高位进位」两个边界，循环体只有取值、求和、尾插三步，没有任何事后特判，是这题最干净的写法。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>循环条件写成 while (l1 &amp;&amp; l2)，最高位进位会丢：5 + 5 返回 0 而不是 10；这类错误在小用例上不一定暴露，一交就 WA 在隐藏用例上。</li><li>把链表转成 long long 再相加：100 位十进制数远超 2⁶³，直接溢出。链表表示的正是「内置类型装不下的大数」，逐位模拟是唯一正解。</li><li>取不存在的位时忘记判空，写成 l1-&gt;val 而不是 l1 ? l1-&gt;val : 0，短链走空后立刻空指针崩溃，而且只在两条链长度不同时才触发。</li><li>进位重复累加：sum 初始化时已经放进 carry，后面就不要再额外加一次，否则 9 + 1 会算出 11。</li><li>收尾漏节点：两链都走空但 carry 为 1 时必须再建一个值为 1 的节点，否则结果少掉最高位；例如 99 + 1 应该得到 100 而不是 00。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果数字是正序存储（445 题），怎么改？（反转两条链，或者用两个栈把数字压出来，再从低位往高位加）</li><li>如果要求不新建节点、原地复用 l1 和 l2 的节点，怎么写？（把结果接回较长的那条链，短链走完后只继续处理进位，最后把多出的进位节点挂在尾部）</li><li>如果一条链长 10⁵、另一条只有 1 位，逐位循环还能优化吗？（短链走完后直接接管长链剩余部分，只把进位往后传，进位断了就停）</li><li>如果链表表示的是二进制数或者 1000 进制数，代码要改哪里？为什么进位判断从 sum / 10 变成 sum / 进制，其余结构完全不变？</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn" href="palindrome-linked-list.html"><span>← 上一篇</span><b>回文链表</b></a><a class="pn pn-next" href="remove-nth-node-from-end-of-list.html"><span>下一篇 →</span><b>删除链表的倒数第 N 个结点</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

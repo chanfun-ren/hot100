@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>对称二叉树 Symmetric Tree · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/binary-tree.html">二叉树</a>
+  <h1>对称二叉树 <span class="q-num">#101</span></h1>
+  <div class="q-meta"><span class="badge b-easy">简单</span><span class="q-en">Symmetric Tree</span></div>
+  <div class="q-tags"><span class="tag">二叉树</span><span class="tag">递归</span><span class="tag">广度优先搜索</span><span class="tag">队列</span></div>
+  <p class="q-brief">给定二叉树根节点 root（节点数 1 ~ 1000，节点值 -100 ~ 100，允许大量重复值），判断这棵树是否沿垂直中轴对称，也就是左子树与右子树是否互为镜像。空树按题目约定视为对称。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>对称不是「左子树和右子树长得一样」，而是「左子树和右子树的镜像长得一样」。所以判断函数必须同时握住两个节点：a 的左孩子要跟 b 的右孩子比，a 的右孩子要跟 b 的左孩子比。想通这一点，helper(a, b) 的签名和两个交叉递归就都定下来了。</p><p>镜像比较天然是成对操作，因此迭代版也必须成对：队列里一次压两个待比较的节点，弹出时也一次取两个。写成一次取一个、再用某种层标记记录位置，只会把简单问题复杂化。</p><p>为什么不能分别求左子树中序和右子树中序再比较？因为中序序列丢掉了结构信息——不同的树可以有相同的中序。例如 [1,2,2,2,null,2,null] 的中序是 [2,2,1,2,2]，是回文，但这棵树并不对称：root-&gt;left 有左孩子，而镜像位置上的 root-&gt;right 却没有右孩子。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>成对入队的 BFS 迭代</h3>
+    </div>
+    <p class="ap-idea">队列先放入 (root-&gt;left, root-&gt;right) 这一对；每轮弹出两个节点：都为空就 continue 继续检查后面的对，只有一个为空或值不相等就返回 false，否则按镜像顺序把 a-&gt;left 配 b-&gt;right、a-&gt;right 配 b-&gt;left 压入队列。全部配对成功即对称。空间最坏是 O(n)：完全不对称的树在发现错误之前可能已经把一整层都压了进去。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(n)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：队列成对弹出、镜像位置成对入队，时间 O(n)，空间 O(n)
+class Solution {
+public:
+    bool isSymmetric(TreeNode* root) {
+        if (!root) return true;
+        queue&lt;TreeNode*&gt; pairs;
+        pairs.push(root-&gt;left);
+        pairs.push(root-&gt;right);
+        while (!pairs.empty()) {
+            TreeNode* a = pairs.front();
+            pairs.pop();
+            TreeNode* b = pairs.front();
+            pairs.pop();
+            if (!a &amp;&amp; !b) continue;                    // 这一对都是空，后面还有别的对要查
+            if (!a || !b || a-&gt;val != b-&gt;val) return false;
+            pairs.push(a-&gt;left);                       // 镜像位置：a 的左配 b 的右
+            pairs.push(b-&gt;right);
+            pairs.push(a-&gt;right);                      // a 的右配 b 的左
+            pairs.push(b-&gt;left);
+        }
+        return true;
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>递归镜像比较（推荐）</h3>
+    </div>
+    <p class="ap-idea">mirror(a, b)：都为空返回 true；只有一个为空返回 false；两个值不相等返回 false；否则返回 mirror(a-&gt;left, b-&gt;right) &amp;&amp; mirror(a-&gt;right, b-&gt;left)。主函数只需 return mirror(root-&gt;left, root-&gt;right)，空树时两个参数都是空，天然返回 true。四种情形一一对应，代码和「镜像」的文字定义完全同构。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(h)，h 为树高（最坏 O(n) 递归栈）</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：递归比较两个节点是否互为镜像，时间 O(n)，空间 O(h)
+class Solution {
+public:
+    bool isSymmetric(TreeNode* root) {
+        return root == nullptr || mirror(root-&gt;left, root-&gt;right);
+    }
+
+private:
+    bool mirror(TreeNode* a, TreeNode* b) {
+        if (!a &amp;&amp; !b) return true;     // 同时走到空，这一支对称
+        if (!a || !b) return false;    // 一空一非空，结构已经不对称
+        return a-&gt;val == b-&gt;val
+            &amp;&amp; mirror(a-&gt;left, b-&gt;right)    // 交叉比较才是镜像
+            &amp;&amp; mirror(a-&gt;right, b-&gt;left);
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">递归镜像：三个终止条件加两个交叉递归，六行写完且与定义逐字对应，闭着眼都能默写；迭代版虽然省掉递归栈，但成对入队的顺序极易写反（a-&gt;left 要配 b-&gt;right 而不是 b-&gt;left），调试成本高得多。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>交叉递归写反是最常见的错误：必须 mirror(a-&gt;left, b-&gt;right) 和 mirror(a-&gt;right, b-&gt;left)，写成两个同侧比较就变成「两棵子树是否相同」，[1,2,2,null,3,null,3] 会被误判成 true。</li><li>空指针判断有顺序要求：先判「都为空」，再判「只有一个为空」，否则会在空指针上取 val。</li><li>迭代版里两个都为空时必须 continue，不能 return true——后面还有其他节点对没检查。</li><li>用「整棵树中序遍历是回文」判断对称是错的：中序丢掉了结构信息，[1,2,2,2,null,2,null] 就是反例。</li><li>root 为空时返回 true（题目约定），不要因为「没有节点谈不上对称」就返回 false；递归版把这件事交给 mirror(nullptr, nullptr) 自动处理。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果改成判断两棵独立的树 p、q 是否互为镜像，代码要怎么变？（主函数换成 return mirror(p, q)，其余一字不改）</li><li>如果要返回第一个不对称的位置，怎么改？（helper 返回失配的节点对而不是 bool，遇到失配先记录再继续遍历）</li><li>能不能做到 O(1) 额外空间？（Morris 遍历要临时改指针，镜像比较时两侧的改动会互相干扰，工程上不值得，面试里说清这个取舍即可）</li><li>如果把「对称」放宽成「左右子树结构完全相同」，这题退化成什么？（判断两棵树是否相同，helper 改成同侧递归）</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn" href="binary-tree-inorder-traversal.html"><span>← 上一篇</span><b>二叉树的中序遍历</b></a><a class="pn pn-next" href="maximum-depth-of-binary-tree.html"><span>下一篇 →</span><b>二叉树的最大深度</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

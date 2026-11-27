@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>回文链表 Palindrome Linked List · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/linked-list.html">链表</a>
+  <h1>回文链表 <span class="q-num">#234</span></h1>
+  <div class="q-meta"><span class="badge b-easy">简单</span><span class="q-en">Palindrome Linked List</span></div>
+  <div class="q-tags"><span class="tag">链表</span><span class="tag">双指针</span><span class="tag">递归</span></div>
+  <p class="q-brief">给定单链表头节点 head，判断整条链的值序列是否回文（正着读和倒着读相同）。节点数在 [1, 10⁵] 范围内，节点值为 int；面试中的加分要求是 O(1) 额外空间，并且比较完成后不破坏原链表。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>回文判断在数组上就是左右双指针夹逼，O(1) 空间就够。链表的问题在于拿不到「从后往前」的访问方式，所以只有两条路：要么花 O(n) 空间把值抄出来，要么在链表自己身上造出一条反向通道——把后半段反转。所有解法都在这两条路的分岔上。</p><p>反转需要一个明确的起点，于是先用快慢指针找中点。slow 每次一步、fast 每次两步，循环条件写成 fast-&gt;next &amp;&amp; fast-&gt;next-&gt;next 时，slow 会精确停在「前半段的最后一个节点」上，奇偶长度都统一，不需要为奇数长度单独写分支。</p><p>递归版其实是在用函数栈偷偷实现「从后往前」：先一路递归到链尾，回溯时拿到的节点天然是逆序的，再和一个从头前进的成员指针配对。写法只有六行，但栈深度等于链长，10⁵ 个节点时已经贴近默认栈上限，这就是它不能当推荐解的原因。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a><a href="#ap3">3</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>拷贝到数组后双指针</h3>
+    </div>
+    <p class="ap-idea">把链表的 val 依次拷进 vector，然后用左右指针向中间夹逼。链表题里最稳的保底方案，先确保正确再谈优化；缺点是 O(n) 额外空间，好处是只读不写，绝不会破坏输入链表，也完全不吃递归深度。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(n)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：把值拷进数组后用双指针夹逼，时间 O(n)，空间 O(n)
+class Solution {
+public:
+    bool isPalindrome(ListNode* head) {
+        vector&lt;int&gt; values;
+        for (ListNode* node = head; node; node = node-&gt;next) {
+            values.push_back(node-&gt;val);
+        }
+        int left = 0;
+        int right = (int)values.size() - 1;
+        while (left &lt; right) {
+            if (values[left] != values[right]) return false;
+            ++left;
+            --right;
+        }
+        return true;
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>递归逆序配对</h3>
+    </div>
+    <p class="ap-idea">递归函数先把自己推到链尾，回溯阶段拿到的节点就是从后往前的顺序，再与一个从前向后走的成员指针逐对比较，一旦不等就一路返回 false。用函数调用栈换掉了显式的反转，代码极短，但空间是 O(n) 的栈帧。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(n)（递归栈）</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：递归到链尾再回溯比对，时间 O(n)，空间 O(n)（递归栈）
+class Solution {
+public:
+    bool isPalindrome(ListNode* head) {
+        front = head;   // 必须每次重置，否则上一组用例留下的指针会污染结果
+        return check(head);
+    }
+private:
+    ListNode* front = nullptr;   // 指向尚未配对的「前半段当前节点」
+    bool check(ListNode* node) {
+        if (!node) return true;
+        // 先递归到链尾，回溯时正好是从后往前取节点
+        if (!check(node-&gt;next)) return false;
+        if (front-&gt;val != node-&gt;val) return false;
+        front = front-&gt;next;   // 配对成功，前半段指针后移一格
+        return true;
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap3">
+    <div class="ap-head">
+      <span class="ap-no">解法 3</span>
+      <h3>快慢指针 + 原地反转后半（推荐）</h3>
+    </div>
+    <p class="ap-idea">快慢指针让 slow 停在左中点；反转 slow-&gt;next 起始的后半段；再让两个指针分别从 head 和后半段头部出发逐对比较，后半段一定不长于前半段，所以以它走完作为比较结束。比较完把后半段再反转一次接回去，链表结构完好如初。整个流程是四段直线代码，没有嵌套技巧。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(1)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法三：快慢指针找中点 + 原地反转后半段，时间 O(n)，空间 O(1)
+class Solution {
+public:
+    bool isPalindrome(ListNode* head) {
+        if (!head || !head-&gt;next) return true;
+        // 快指针一次两步，让 slow 停在「前半段的最后一个节点」
+        ListNode *slow = head, *fast = head;
+        while (fast-&gt;next &amp;&amp; fast-&gt;next-&gt;next) {
+            slow = slow-&gt;next;
+            fast = fast-&gt;next-&gt;next;
+        }
+        ListNode* secondHalf = reverse(slow-&gt;next);
+        bool palindrome = true;
+        ListNode *front = head, *back = secondHalf;
+        while (back) {   // 后半段长度不超过前半段，走完它就是比完了
+            if (front-&gt;val != back-&gt;val) {
+                palindrome = false;
+                break;
+            }
+            front = front-&gt;next;
+            back = back-&gt;next;
+        }
+        slow-&gt;next = reverse(secondHalf);   // 还原链表，不破坏调用方的数据
+        return palindrome;
+    }
+private:
+    ListNode* reverse(ListNode* head) {
+        ListNode* prev = nullptr;
+        while (head) {
+            ListNode* nextNode = head-&gt;next;
+            head-&gt;next = prev;
+            prev = head;
+            head = nextNode;
+        }
+        return prev;
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">快慢指针 + 原地反转后半：找中点、反转、比较、还原四步，全部 O(1) 空间，也不吃递归深度；循环条件 fast-&gt;next &amp;&amp; fast-&gt;next-&gt;next 让奇数长度天生不用单独分支，是面试官最想看到的版本。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>快慢指针的循环条件若写成 fast &amp;&amp; fast-&gt;next，slow 会停在右中点，再从 slow-&gt;next 开始反转时后半段比前半段短一截，偶数长度下会漏掉中间那一对：例如 [1,1,2,1] 只比到首尾两个 1 就被误判成回文。用 fast-&gt;next &amp;&amp; fast-&gt;next-&gt;next 让 slow 落在左中点，才能统一奇偶。</li><li>递归解法的成员指针必须在 isPalindrome 入口重新赋值为 head。LeetCode 会复用同一个 Solution 对象连续跑多组用例，残留的指针会让第二组数据直接判错，而且报错位置看起来毫不相关。</li><li>反转完后半段一定要还原，否则调用方手里的链表已经被改坏。题目不检查这一点，但面试官检查。</li><li>比较循环以后半段指针是否为空作为终止条件最稳：后半段长度一定不超过前半段，它走完就代表配对全部完成。不要用 front 与中点 slow 的位置关系收尾，奇数长度时中点本来就不参与比较，这种写法十有八九会在边界上错一位。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果要求 O(1) 空间且完全不许改链表，做得到吗？（单链表做不到，因为不存在反向访问；这等价于要求 O(n) 空间或允许改结构）</li><li>如何找链表的中间节点？长度为偶数时「中间」取左中点和右中点对结果有影响吗？（本身都可以，但必须和后半段的起点配套，取右中点就要把该节点算进后半段）</li><li>如果输入是双向链表或者普通数组，解法会怎么变？（双指针从两端夹逼即可，O(1) 空间，既不用找中点也不用反转）</li><li>如果链表长度到 10⁷，递归版会怎样？（栈深度等于链长，必然爆栈，即使加了尾递归优化也不保证，只能用迭代版）</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn" href="reverse-linked-list.html"><span>← 上一篇</span><b>反转链表</b></a><a class="pn pn-next" href="add-two-numbers.html"><span>下一篇 →</span><b>两数相加</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

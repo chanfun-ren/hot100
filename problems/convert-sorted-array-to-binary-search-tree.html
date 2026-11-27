@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>将有序数组转换为二叉搜索树 Convert Sorted Array to Binary Search Tree · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/binary-tree.html">二叉树</a>
+  <h1>将有序数组转换为二叉搜索树 <span class="q-num">#108</span></h1>
+  <div class="q-meta"><span class="badge b-easy">简单</span><span class="q-en">Convert Sorted Array to Binary Search Tree</span></div>
+  <div class="q-tags"><span class="tag">二叉搜索树</span><span class="tag">分治</span><span class="tag">递归</span><span class="tag">数组</span></div>
+  <p class="q-brief">给定一个升序排列且元素互不相同的整数数组 nums，把它转换成一棵高度平衡的二叉搜索树并返回根节点。高度平衡指每个节点的左右子树高度差不超过 1；数组长度 1 到 10⁴，元素在 -10⁴ 到 10⁴ 之间，合法答案不唯一。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>BST 的中序遍历是升序，反过来也成立：只要把数组中间的元素放在根上，左半段全部小于根、右半段全部大于根，节点之间的有序关系就自动满足了。于是建树被拆成两个互不干扰的问题——值怎么分配由「有序数组的中序位置」决定，形状怎么定由「中点」决定。</p><p>平衡的要求恰好和「取中点」对上：每次把区间对半切，左右两边的节点数最多差 1，树高稳定在 ⌊log₂n⌋ + 1，天然满足高度平衡。所以本题不需要任何旋转、不需要事后调整，一次分治就同时满足了有序和平衡这两个约束。</p><p>答案不唯一是个隐藏考点：mid 取 ⌊(lo+hi)/2⌋ 还是 ⌈(lo+hi)/2⌉，得到的是两棵不同但都合法的树，LeetCode 的判定器接受任意一棵。面试时主动说一句「我的中点向下取整，所以你看到的树可能是另一种形状」，比被追问后再解释要稳得多。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a><a href="#ap3">3</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>取中点并拷贝子数组</h3>
+    </div>
+    <p class="ap-idea">最直白的实现：取中点做根，把左半段、右半段各自拷贝成一个新 vector 再递归下去，这样递归里就不用传下标区间了。逻辑完全正确，问题出在拷贝上——同一层所有子数组的长度加起来是 n，一共有 log n 层，总时间 O(n log n)；递归栈上同时存活的所有切片加起来也是 O(n)。n = 10⁴ 时能过，但白板上一眼就能被指出是浪费。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n log n)，空间 O(n)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：递归取中点，但每次把子数组切片拷贝一份，时间 O(n log n)，空间 O(n)
+class Solution {
+public:
+    TreeNode* sortedArrayToBST(vector&lt;int&gt;&amp; nums) {
+        if (nums.empty()) return nullptr;
+        int mid = (int)nums.size() / 2;
+        TreeNode* root = new TreeNode(nums[mid]);
+        // 这里各拷出一份新数组，递归里就不用再传下标区间了
+        vector&lt;int&gt; leftPart(nums.begin(), nums.begin() + mid);
+        vector&lt;int&gt; rightPart(nums.begin() + mid + 1, nums.end());
+        root-&gt;left = sortedArrayToBST(leftPart);
+        root-&gt;right = sortedArrayToBST(rightPart);
+        return root;
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>下标区间分治（推荐）</h3>
+    </div>
+    <p class="ap-idea">把「切出子数组」换成「一个 const 引用加 [lo, hi] 两个下标」，拷贝开销直接消失：每个元素只被读取一次、只生成一个节点，总时间是严格的 O(n)。递归深度等于树高 O(log n)，除了递归栈不占任何额外空间。中点写成 lo + (hi - lo) / 2 而不是 (lo + hi) / 2，是为了在两个下标都很大时不溢出——本题规模不会溢出，但这是该有的肌肉记忆。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(log n) 递归栈</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：只传下标区间，原地分治，时间 O(n)，空间 O(log n)
+class Solution {
+public:
+    TreeNode* sortedArrayToBST(vector&lt;int&gt;&amp; nums) {
+        return build(nums, 0, (int)nums.size() - 1);
+    }
+
+private:
+    TreeNode* build(const vector&lt;int&gt;&amp; nums, int lo, int hi) {
+        if (lo &gt; hi) return nullptr;
+        int mid = lo + (hi - lo) / 2;   // 取中点保证左右两侧节点数最多差 1
+        TreeNode* root = new TreeNode(nums[mid]);
+        root-&gt;left = build(nums, lo, mid - 1);
+        root-&gt;right = build(nums, mid + 1, hi);
+        return root;
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap3">
+    <div class="ap-head">
+      <span class="ap-no">解法 3</span>
+      <h3>先建平衡骨架再中序填值</h3>
+    </div>
+    <p class="ap-idea">换一个完全不同的角度：平衡形状只由元素个数 n 决定，跟具体的值无关，那就先按中点规则造一棵空壳树，再用中序遍历把 nums 从前往后依次填进去。之所以能这么做，是因为这棵壳树的中序访问顺序恰好是从最左到最右，与数组下标 0 到 n-1 一一对应。两趟都用队列和栈迭代实现，不依赖递归，代价是空间从 O(log n) 涨到 O(n)。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(n)（队列、栈与树本身）</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法三：两趟迭代——先按中点规则搭出骨架，再中序把有序值填进去，时间 O(n)，空间 O(n)
+class Solution {
+public:
+    TreeNode* sortedArrayToBST(vector&lt;int&gt;&amp; nums) {
+        int n = (int)nums.size();
+        if (n == 0) return nullptr;
+
+        // 第一趟：只搭形状，节点值先占位。中点规则决定形状，与值无关
+        using Task = pair&lt;TreeNode*, pair&lt;int, int&gt;&gt;;   // 节点 + 它负责的下标区间
+        queue&lt;Task&gt; pending;
+        TreeNode* root = new TreeNode(0);
+        pending.push({root, {0, n - 1}});
+        while (!pending.empty()) {
+            TreeNode* node = pending.front().first;
+            int lo = pending.front().second.first;
+            int hi = pending.front().second.second;
+            pending.pop();
+            int mid = lo + (hi - lo) / 2;
+            if (lo &lt; mid) {                       // 区间里还有左半段才建左孩子
+                node-&gt;left = new TreeNode(0);
+                pending.push({node-&gt;left, {lo, mid - 1}});
+            }
+            if (mid &lt; hi) {                       // 右半段同理
+                node-&gt;right = new TreeNode(0);
+                pending.push({node-&gt;right, {mid + 1, hi}});
+            }
+        }
+
+        // 第二趟：骨架的中序遍历恰好按 0,1,...,n-1 的顺序走，把有序值依次填回即可
+        stack&lt;TreeNode*&gt; path;
+        TreeNode* cur = root;
+        int next = 0;
+        while (cur || !path.empty()) {
+            while (cur) {
+                path.push(cur);
+                cur = cur-&gt;left;
+            }
+            cur = path.top();
+            path.pop();
+            cur-&gt;val = nums[next++];
+            cur = cur-&gt;right;
+        }
+        return root;
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">带 [lo, hi] 下标区间的递归是标准答案：有效代码四行，一次遍历同时解决有序和平衡，时间、空间都到了下界，而且「取中点当根、两边递归」这一句话就能把正确性讲完，最适合面试默写。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>递归终止条件写成 lo == hi 是错的：空区间的判据是 lo &gt; hi。用 == 会让单元素区间之后的空区间漏判，轻则建不出节点，重则无限递归。</li><li>mid 一旦确定为根，左孩子区间必须是 [lo, mid-1]、右孩子必须是 [mid+1, hi]。写成 [lo, mid] 会让 mid 反复出现在子问题里，直接栈溢出。</li><li>mid 用 (lo + hi) / 2 在 lo、hi 接近 INT_MAX 时会溢出成负数，虽然本题 n ≤ 10⁴ 不会触发，但面试官很爱在这里追问，统一写 lo + (hi - lo) / 2 更省事。</li><li>别用「升序数组逐个插入 BST」的写法：每个新元素都会挂到最右链的末端，得到的是一条长为 n 的链，既不满足平衡也退化成 O(n²)。这正是必须「先定根、再分治」的原因。</li><li>数组为空时要返回 nullptr，而不是 new TreeNode(0)：多造一个值为 0 的节点会被判定器直接判错。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果允许数组里有重复元素、约定左子树 ≤ 根 &lt; 右子树，mid 的取法和递归区间要怎么变？（值分配不变，但等于根的元素必须全部划到左侧，或者先统计频次再按频次建树）</li><li>如果只要求返回平衡 BST 的个数（LC 96），和这题是什么关系？（这题在构造一棵，LC 96 在按「左子树节点数」做递推计数）</li><li>如果要求返回所有可能的平衡 BST（LC 95），复杂度是多少？（输出本身就是卡特兰数级别，任何一个正确算法都不可能更快）</li><li>如果输入是只能顺序读取的链表（LC 109），下标区间法还能用吗？（不能随机访问，要改成中序建树：先递归建左子树并推进链表指针，再取当前节点当根，最后建右子树）</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn" href="maximum-depth-of-binary-tree.html"><span>← 上一篇</span><b>二叉树的最大深度</b></a><a class="pn pn-next" href="invert-binary-tree.html"><span>下一篇 →</span><b>翻转二叉树</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

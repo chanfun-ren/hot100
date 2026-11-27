@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>单词搜索 Word Search · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/backtracking.html">回溯</a>
+  <h1>单词搜索 <span class="q-num">#79</span></h1>
+  <div class="q-meta"><span class="badge b-medium">中等</span><span class="q-en">Word Search</span></div>
+  <div class="q-tags"><span class="tag">回溯</span><span class="tag">矩阵</span><span class="tag">深度优先搜索</span></div>
+  <p class="q-brief">给定 m×n 的字符矩阵 board 和一个字符串 word，判断 word 能否由矩阵中上下左右相邻、且同一个格子不被重复使用的字符依次拼出。m、n 均不超过 6，word 长度不超过 15，board 中只有大小写英文字母。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>这题没有数学捷径：word 的每个字符都必须落在一个具体格子上，本质是「在带环的网格图上找一条长度等于 |word| 的简单路径」，只能搜。既然要搜，就要先定两件事——起点是哪个格子、以及什么情况算走错；这两件事定清楚，DFS 回溯就是唯一自然的选择。</p><p>回溯的关键是标记必须成对：进入格子时标「本轮已占用」，返回时必须撤销，否则别的分支会以为这个格子还在自己的路径上。C++ 里最省事的做法不是开 visited 数组，而是直接把 board[r][c] 改成 &#x27;#&#x27;，回溯时写回原字符——棋盘里只有字母，&#x27;#&#x27; 不会撞上，额外空间立刻从 O(mn) 降到 O(路径长度)。</p><p>如果还想更快，可以在搜索前统计 board 里各字母的数量：word 需要的某个字母比棋盘上还多就直接判否。再把 word 反转成从字母更稀有的那一端开始搜——路径是无向的，正着搜和反着搜完全等价，但起点候选数和搜索树大小能差出好几倍。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a><a href="#ap3">3</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>DFS + visited 数组</h3>
+    </div>
+    <p class="ap-idea">把每个格子都当作 word[0] 的候选起点，从它开始 DFS：位置越界、字符不匹配、或者这一格在当前路径中已被用过，三者任一命中就返回 false；否则把 visited 置 true，向四个方向递归匹配下一个字符，返回前再把标记清掉。逻辑最直白，也完全不改动输入数据，代价是多维护一个 O(mn) 的布尔矩阵。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(m·n·3^k)，k 为 word 长度（首字符有 4 个方向，之后每步最多 3 个，因为不能原路返回）；空间 O(m·n) 的 visited 加 O(k) 递归栈</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：每个格子当起点做 DFS，用 visited 数组标记当前路径上用过的格子
+class Solution {
+public:
+    bool exist(vector&lt;vector&lt;char&gt;&gt;&amp; board, string word) {
+        rows = (int)board.size();
+        cols = (int)board[0].size();
+        visited.assign(rows, vector&lt;bool&gt;(cols, false));
+        for (int r = 0; r &lt; rows; ++r)
+            for (int c = 0; c &lt; cols; ++c)
+                if (dfs(board, word, r, c, 0)) return true;
+        return false;
+    }
+
+private:
+    int rows;
+    int cols;
+    vector&lt;vector&lt;bool&gt;&gt; visited;
+
+    bool dfs(vector&lt;vector&lt;char&gt;&gt;&amp; board, const string&amp; word, int r, int c, int k) {
+        if (k == (int)word.size()) return true;   // word 已全部匹配
+        if (r &lt; 0 || r &gt;= rows || c &lt; 0 || c &gt;= cols) return false;
+        if (visited[r][c] || board[r][c] != word[k]) return false;
+        visited[r][c] = true;
+        bool found = dfs(board, word, r + 1, c, k + 1) || dfs(board, word, r - 1, c, k + 1)
+                  || dfs(board, word, r, c + 1, k + 1) || dfs(board, word, r, c - 1, k + 1);
+        visited[r][c] = false;                    // 换一条路径，这个格子要还回去
+        return found;
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>原地标记 + DFS 回溯（推荐）</h3>
+    </div>
+    <p class="ap-idea">把「这一格本轮已用」直接写进 board：进入时记下原字符并改成 &#x27;#&#x27;，返回时再写回去。这样既省掉 visited 数组，也让「不能重复使用同一格」这件事被字符比对自动兜住——&#x27;#&#x27; 与任何字母都不相等，不需要再多一条判断分支。代码只有一个递归函数，三个动作（标记、递归、撤销）紧挨在一起，默写时不容易漏。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(m·n·3^k)，空间 O(k)（只有递归栈，不计输入与结果）</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：省掉 visited 数组，把走过的格子改成占位符当标记，额外空间只剩递归深度
+class Solution {
+public:
+    bool exist(vector&lt;vector&lt;char&gt;&gt;&amp; board, string word) {
+        int rows = (int)board.size();
+        int cols = (int)board[0].size();
+        for (int r = 0; r &lt; rows; ++r)
+            for (int c = 0; c &lt; cols; ++c)
+                if (search(board, word, r, c, 0)) return true;
+        return false;
+    }
+
+private:
+    bool search(vector&lt;vector&lt;char&gt;&gt;&amp; board, const string&amp; word, int r, int c, int k) {
+        if (k == (int)word.size()) return true;   // 整根 word 都对上了
+        int rows = (int)board.size();
+        int cols = (int)board[0].size();
+        if (r &lt; 0 || r &gt;= rows || c &lt; 0 || c &gt;= cols) return false;
+        if (board[r][c] != word[k]) return false;
+        char ch = board[r][c];
+        board[r][c] = &#x27;#&#x27;;   // 本路径占用该格，棋盘只有字母，&#x27;#&#x27; 不可能撞上
+        bool found = search(board, word, r + 1, c, k + 1) || search(board, word, r - 1, c, k + 1)
+                  || search(board, word, r, c + 1, k + 1) || search(board, word, r, c - 1, k + 1);
+        board[r][c] = ch;    // 回溯：把格子还原给别的分支用
+        return found;
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap3">
+    <div class="ap-head">
+      <span class="ap-no">解法 3</span>
+      <h3>频次预检 + 稀有端起步</h3>
+    </div>
+    <p class="ap-idea">在解法二外面加两道筛选：先统计 board 与 word 中各字母的出现次数，word 需要的某个字母比棋盘上还多就立刻返回 false；再比较 word 首尾字母在棋盘上的出现次数，把 word 反转成从更稀有的一端开始找。因为路径是无向的，反转不改变答案，却能让绝大多数起点在第一次字符比对时就被淘汰。</p>
+    <p class="ap-cx"><span>复杂度</span>时间最坏仍是 O(m·n·3^k)，但常数明显更小；空间 O(k) 加两个 256 大小的计数数组</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法三：先做字符频次预检，再从 word 两端里在棋盘上更稀有的一端开始搜
+class Solution {
+public:
+    bool exist(vector&lt;vector&lt;char&gt;&gt;&amp; board, string word) {
+        int rows = (int)board.size();
+        int cols = (int)board[0].size();
+        int need[256] = {0};
+        int have[256] = {0};
+        for (char ch : word) ++need[(unsigned char)ch];
+        for (const auto&amp; row : board)
+            for (char ch : row) ++have[(unsigned char)ch];
+        for (char ch : word)
+            if (need[(unsigned char)ch] &gt; have[(unsigned char)ch]) return false;  // 字都不够，必无解
+        // 路径是无向的，反过来搜等价；从稀有端出发能让搜索树小一个量级
+        if (have[(unsigned char)word.back()] &lt; have[(unsigned char)word.front()])
+            reverse(word.begin(), word.end());
+        for (int r = 0; r &lt; rows; ++r)
+            for (int c = 0; c &lt; cols; ++c)
+                if (search(board, word, r, c, 0)) return true;
+        return false;
+    }
+
+private:
+    bool search(vector&lt;vector&lt;char&gt;&gt;&amp; board, const string&amp; word, int r, int c, int k) {
+        if (k == (int)word.size()) return true;
+        int rows = (int)board.size();
+        int cols = (int)board[0].size();
+        if (r &lt; 0 || r &gt;= rows || c &lt; 0 || c &gt;= cols) return false;
+        if (board[r][c] != word[k]) return false;
+        char ch = board[r][c];
+        board[r][c] = &#x27;#&#x27;;
+        bool found = search(board, word, r + 1, c, k + 1) || search(board, word, r - 1, c, k + 1)
+                  || search(board, word, r, c + 1, k + 1) || search(board, word, r, c - 1, k + 1);
+        board[r][c] = ch;
+        return found;
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">推荐原地标记版：一个递归函数就同时完成了「搜索、去重、回溯」三件事，没有 visited 数组要维护，也没有多余的下标运算，是这题最适合默写的形态。第三个解法是它的加速版，面试时可以口头补一句「我会先在 board 里数一遍字母，不够就直接返回」，成本很低却能体现工程感。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>回溯那一行最容易漏：递归返回后必须把 board[r][c] 或 visited[r][c] 恢复原值，否则第一个分支用过的格子会一直被占着，答案直接变成 false。</li><li>越界判断要写在取 board[r][c] 之前，并且必须包含等号（r &gt;= rows、c &gt;= cols）：先访问再判断，在最后一行或最后一列就是数组越界。</li><li>标记是「路径级」而不是「全局级」的：同一个格子可以在不同分支里反复使用，只有同一条路径内不能重复。写成全局 visited 会大量漏解。</li><li>起点要遍历矩阵里每一个格子，不能只从 board[0][0] 起步，也不能只在首行找 word[0]：合法的路径可以从任何位置开始。</li><li>board 必须按引用传进 DFS。按值传会每层拷贝整个矩阵，常数放大几个量级，本来能过的用例直接超时。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果 word 很长而棋盘很小（比如 100 个字符的 word 配 6×6 棋盘），怎么用一句话判断不可能？</li><li>如果允许同一个格子在路径里用两次（只要求相邻），问题会退化成什么？还需要搜索吗？</li><li>如果要求返回所有匹配的路径而不只是存在性，代码要改哪几处？</li><li>如果棋盘上允许出现 &#x27;#&#x27; 这个字符，原地标记的方案要怎么调整？</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn" href="subsets.html"><span>← 上一篇</span><b>子集</b></a><a class="pn pn-next" href="palindrome-partitioning.html"><span>下一篇 →</span><b>分割回文串</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

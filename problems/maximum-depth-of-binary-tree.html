@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>二叉树的最大深度 Maximum Depth of Binary Tree · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/binary-tree.html">二叉树</a>
+  <h1>二叉树的最大深度 <span class="q-num">#104</span></h1>
+  <div class="q-meta"><span class="badge b-easy">简单</span><span class="q-en">Maximum Depth of Binary Tree</span></div>
+  <div class="q-tags"><span class="tag">二叉树</span><span class="tag">深度优先搜索</span><span class="tag">广度优先搜索</span><span class="tag">递归</span></div>
+  <p class="q-brief">给定一棵二叉树的根节点 root（节点数 0 ~ 10⁴，树可能极度倾斜——退化成链时高度就等于节点数），返回它的最大深度，即从根节点到最远叶子节点的路径上包含的节点个数。空树的深度定义为 0。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>最大深度是典型的「结构信息可自底向上合并」：一棵树的高度等于 1 + max(左子树高度, 右子树高度)，空节点高度为 0。把这条递推式写出来，代码其实已经写完了——这题的难点不在算法，而在敢不敢承认它只有四行。</p><p>第二个角度是「深度就是层数」：把节点按层剥开，每处理完一整层计数加一。BFS 的额外空间是树的最大宽度（满二叉树最底层约有 n/2 个节点），DFS 的额外空间是树高（链状树最坏 n 层递归）。节点数只有 10⁴，两种都能过，所以选哪个更多是看你此刻想展示「会写队列」还是「会写递推」。</p><p>面试里这题很少独立出现：判断平衡二叉树、求直径（543）、求最小深度都是它的变体。把「空节点返回 0，其余返回 1 + max」这个模板记牢，后面几题可以直接套，只需要改「拐点处做什么」。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>BFS 层序遍历计数</h3>
+    </div>
+    <p class="ap-idea">根节点入队，外层每转一次代表一层的开始：先固定当前队列长度 levelSize，只弹出这一层的 levelSize 个节点并把它们的非空孩子入队，内层结束后 depth 加一。用「队列长度等于当前层节点数」这个不变量代替额外的分层标记，天然不会把下一层算进当前层；代价是最坏要同时存下完整一层，空间是 O(树的最大宽度)。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(w)，w 为树的最大宽度（最坏 O(n)）</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：BFS 层序遍历，按层计数，时间 O(n)，空间 O(w)
+class Solution {
+public:
+    int maxDepth(TreeNode* root) {
+        if (!root) return 0;
+        queue&lt;TreeNode*&gt; level;
+        level.push(root);
+        int depth = 0;
+        while (!level.empty()) {
+            int levelSize = (int)level.size();   // 先锁定本层节点数，新入队的孩子不参与本轮
+            while (levelSize-- &gt; 0) {
+                TreeNode* node = level.front();
+                level.pop();
+                if (node-&gt;left) level.push(node-&gt;left);
+                if (node-&gt;right) level.push(node-&gt;right);
+            }
+            ++depth;                             // 本层弹完，深度加一
+        }
+        return depth;
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>DFS 递归求子树高度（推荐）</h3>
+    </div>
+    <p class="ap-idea">空节点返回 0，其余节点返回 1 + max(左子树深度, 右子树深度)。把「最大深度」当成可递归的子问题之后，每个节点只被访问一次、只算一次，不需要辅助函数、不需要队列、不需要显式栈；递归深度等于树高，链状树最坏 O(n)，但那是调用栈而不是堆上的额外分配。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(h)，h 为树高（最坏 O(n) 递归栈）</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：DFS 递归，子树高度 = 1 + max(左高, 右高)，时间 O(n)，空间 O(h)
+class Solution {
+public:
+    int maxDepth(TreeNode* root) {
+        if (!root) return 0;   // 空树高度为 0，同时兜住了后面的解引用
+        return 1 + max(maxDepth(root-&gt;left), maxDepth(root-&gt;right));
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">递归 DFS 是这题的标准答案：一行终止条件加一行 return，把「求高度」直接翻译成对两个子问题取 max，30 秒就能默写；面试官追问「为什么不用记忆化」时，答「每个节点只会被它的父亲问一次」即可。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>空树必须返回 0：递归版漏掉 if (!root) return 0 会在空指针上取 left 直接崩；BFS 版漏判则会把空树的深度算成 1。</li><li>深度数的是节点个数不是边数：只有一个根节点时答案是 1，别返回 0。</li><li>BFS 内层必须先固定 levelSize 再进循环（while (levelSize-- &gt; 0)），如果把 q.size() 直接写进循环条件，边弹边加会把下一层节点也吞进来，深度就只会加一次。</li><li>递归在链状树上要压 10⁴ 层栈，LeetCode 的栈够用；如果面试官把规模抬到 10⁶ 或者强调栈深度限制，就换成显式栈或 BFS。</li><li>题目要的是「最大」深度，别顺手写成最小深度：最小深度遇到只有一个孩子的节点时，不能把空子树的 0 拿去参与比较，必须显式走唯一存在的那个孩子。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果要返回最深的那条路径本身而不是深度，怎么改？（helper 返回路径 vector 或记录前驱，比较左右高度后接上当前节点）</li><li>改成最小深度呢？（同样后序，但只有一个孩子时不能拿另一侧的空子树参与 min，必须走唯一存在的孩子）</li><li>多叉树怎么求最大深度？（在孩子数组上取最大值，递推式变成 1 + max(children)）</li><li>节点数放大到 10⁶ 递归爆栈怎么办？（用 BFS，或者显式栈里存 (节点, 当前深度) 对，遍历时取最大）</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn" href="symmetric-tree.html"><span>← 上一篇</span><b>对称二叉树</b></a><a class="pn pn-next" href="convert-sorted-array-to-binary-search-tree.html"><span>下一篇 →</span><b>将有序数组转换为二叉搜索树</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

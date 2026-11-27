@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>删除链表的倒数第 N 个结点 Remove Nth Node From End of List · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/linked-list.html">链表</a>
+  <h1>删除链表的倒数第 N 个结点 <span class="q-num">#19</span></h1>
+  <div class="q-meta"><span class="badge b-medium">中等</span><span class="q-en">Remove Nth Node From End of List</span></div>
+  <div class="q-tags"><span class="tag">链表</span><span class="tag">双指针</span><span class="tag">哨兵节点</span></div>
+  <p class="q-brief">给定单链表头节点 head 和整数 n，删除倒数第 n 个节点并返回新的头节点。节点数在 [1, 30] 之间且 1 ≤ n ≤ 节点数，所以答案一定存在；进阶要求只遍历一遍链表，额外空间 O(1)。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>题目要的是倒数第 n 个，而链表只能从头走，最自然的做法是先数出总长度 L，把它换算成正数第 L-n+1 个。这一步换算就是两趟扫描的全部代价，也是唯一容易错一位的地方。</p><p>换个角度：既然「倒数第 n 个」只和离尾部的距离有关，就不必知道 L。让 fast 先走 n 步，然后 fast 与 slow 同速前进，两者距离永远是 n；fast 走到尾节点时，slow 恰好落在待删节点的前一个。距离差替代了长度，一趟就够。</p><p>剩下一处麻烦是「删头节点时没有前驱」。加一个 dummy 指向 head，让每个节点都有前驱，代码里就再没有 if 特判，返回时取 dummy.next 而不是 head。这个套路适用于所有可能删头的链表题。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a><a href="#ap3">3</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>两趟扫描</h3>
+    </div>
+    <p class="ap-idea">第一趟数出链表长度 L，于是待删节点是正数第 L-n+1 个、它的前驱是第 L-n 个；第二趟从 dummy 出发走 L-n 步停在前驱上，执行 prev-&gt;next = prev-&gt;next-&gt;next。写法最直白，两趟都是线性，缺点是必须走两遍，而且 L-n 的下标推导在 n 等于 L 时容易错一位。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(1)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：两趟扫描，先求长度再定位前驱，时间 O(n)，空间 O(1)
+class Solution {
+public:
+    ListNode* removeNthFromEnd(ListNode* head, int n) {
+        int length = 0;
+        for (ListNode* node = head; node; node = node-&gt;next) ++length;
+        ListNode dummy(0, head);
+        ListNode* prev = &amp;dummy;                       // 待删节点的前驱，dummy 保证它一定存在
+        for (int step = 0; step &lt; length - n; ++step) prev = prev-&gt;next;
+        prev-&gt;next = prev-&gt;next-&gt;next;
+        return dummy.next;
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>递归回溯计数</h3>
+    </div>
+    <p class="ap-idea">先把递归推到链尾，回溯时用一个引用参数累计「当前节点是倒数第几个」，累计到 n 的那个节点就是待删节点，直接返回它的 next 让上一层跳过它。不需要长度，也不需要 dummy，但递归深度等于链长，n 到 10⁵ 这种规模时栈会先崩。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(n)（递归栈）</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：递归回溯，倒数第几个在回溯时自然可知，时间 O(n)，空间 O(n)（递归栈）
+class Solution {
+public:
+    ListNode* removeNthFromEnd(ListNode* head, int n) {
+        int position = 0;                              // 回溯时累计：当前节点是倒数第几个
+        return removeFromEnd(head, n, position);
+    }
+private:
+    ListNode* removeFromEnd(ListNode* node, int n, int&amp; position) {
+        if (!node) return nullptr;
+        node-&gt;next = removeFromEnd(node-&gt;next, n, position);  // 先把后缀处理完，再决定自己留不留
+        ++position;
+        return position == n ? node-&gt;next : node;             // 返回后继即从链上摘掉自己
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap3">
+    <div class="ap-head">
+      <span class="ap-no">解法 3</span>
+      <h3>快慢指针 + dummy 哨兵（推荐）</h3>
+    </div>
+    <p class="ap-idea">dummy 之后让 fast 先走 n 步，然后 fast、slow 同步前进，直到 fast 停在最后一个节点；此时两者相距 n 个节点，slow 正好是待删节点的前驱。删掉 slow-&gt;next，返回 dummy.next。一次遍历、三个指针、零特判，是本题的标准形态。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(1)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法三：快慢指针 + dummy，一次遍历，时间 O(n)，空间 O(1)
+class Solution {
+public:
+    ListNode* removeNthFromEnd(ListNode* head, int n) {
+        ListNode dummy(0, head);
+        ListNode* fast = &amp;dummy;
+        ListNode* slow = &amp;dummy;
+        for (int step = 0; step &lt; n; ++step) fast = fast-&gt;next;  // fast 领先 slow 恰好 n 步
+        while (fast-&gt;next) {                                     // fast 停在尾节点时，slow 停在待删节点前一个
+            fast = fast-&gt;next;
+            slow = slow-&gt;next;
+        }
+        slow-&gt;next = slow-&gt;next-&gt;next;
+        return dummy.next;
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">快慢指针 + dummy：一次遍历、O(1) 空间，dummy 把「删的正好是头节点」这个唯一边界吞掉，代码里没有任何 if。面试时先讲清「fast 停在尾节点时 slow 在待删节点前一个」这个不变量，再落笔就不会错位。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>fast 先走 n 步写成 n-1 步，slow 最终会停在待删节点本身而不是前驱，删错位置。自检标准：fast 停在尾节点时，slow 与它之间隔着 n 个节点，恰好跨过待删节点。</li><li>不加 dummy 又忘了特判，n 等于链表长度时会把头节点一起弄丢：此时待删节点就是 head，必须返回 head-&gt;next。</li><li>同步阶段不要改成「n 递减、减到 0 就停」的写法：这样 fast 会先走到空指针，循环里再访问 fast-&gt;next 直接崩溃，n=1 时尤其明显。</li><li>删除后没有释放节点，LeetCode 不检查；但面试若问内存管理，要能说出被摘下的节点已经与链表断开、可以 delete，前提是确认没有别的指针引用它。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果 n 可能大于链表长度，该怎么处理？（先数长度，或让 fast 在走的过程中判空，越界时返回原链表或报错，取决于接口约定）</li><li>如果要删除倒数第 m 个到倒数第 n 个这整段（m &gt; n），怎么做？（先定位倒数第 m+1 个作为前驱，再让另一个指针与它保持 m-n 的距离找到这段的后继，一次遍历完成）</li><li>如果链表是双向链表，有更简单的写法吗？（可以走到尾再往回退 n 步，但那仍是两趟；固定间距的双指针依然是最优解）</li><li>如果要求同时返回被删除节点的值，函数签名怎么改？（删除前先存下 val，或用 pair 返回；注意删除后不能再访问该节点）</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn" href="add-two-numbers.html"><span>← 上一篇</span><b>两数相加</b></a><a class="pn pn-next" href="swap-nodes-in-pairs.html"><span>下一篇 →</span><b>两两交换链表中的节点</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

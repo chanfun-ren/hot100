@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>乘积最大子数组 Maximum Product Subarray · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/dp.html">动态规划</a>
+  <h1>乘积最大子数组 <span class="q-num">#152</span></h1>
+  <div class="q-meta"><span class="badge b-medium">中等</span><span class="q-en">Maximum Product Subarray</span></div>
+  <div class="q-tags"><span class="tag">动态规划</span><span class="tag">数组</span><span class="tag">子数组</span></div>
+  <p class="q-brief">给定整数数组 nums（长度 1 到 2×10⁴，元素取值 -10 到 10，保证任意前缀积与后缀积都在 32 位整数范围内），求乘积最大的非空连续子数组的乘积。数组里可能含 0、含负数，也可能只有一个元素。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>最大子数组和那题只需要一个状态「以 i 结尾的最大和」，因为加法里出现负数只会让结果变小；乘法完全不同——乘上一个负数会把当前最大值变成最小值、最小值变成最大值。所以状态必须成对出现：以 i 结尾的最大乘积和最小乘积，两个都得留。</p><p>还有一个更直观的角度：一段区间乘积的符号只取决于里面负数的个数。把 0 当作分隔符，每个无 0 段里如果负数个数是偶数，整段就是最优；如果是奇数，就得去掉「含奇数个负数的最短前缀」或「最短后缀」才能翻正，而这两种情况恰好就是这段的某个前缀积和某个后缀积。所以前后缀各扫一遍，等于把所有「去掉哪一端」的可能都试过了。</p><p>两套 O(n) 写法都值得会：DP 版是通用套路，需要输出区间、或者元素变成浮点数时依然成立；前后缀积版更短，但它隐含依赖「乘上去绝对值不会变小」，nums 里一旦出现 0.5 这种分数就不成立。面试时先给 DP 版，再提一句前后缀积作为扩展，是很能加分的表达。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a><a href="#ap3">3</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>暴力枚举所有子数组</h3>
+    </div>
+    <p class="ap-idea">枚举左端点 left，再从 left 开始向右扩展右端点，边扩展边累乘并实时更新最大值，这样每个子数组的乘积只花一次乘法。它把全部 n(n+1)/2 个连续子数组都过了一遍，绝对正确，也很适合用来对拍更快的写法；但 n = 2×10⁴ 时约 2×10⁸ 次乘法，属于能卡过去但没有意义的写法，面试里只能当铺垫。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n²)，空间 O(1)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：暴力枚举所有连续子数组，时间 O(n²)，空间 O(1)
+class Solution {
+public:
+    int maxProduct(vector&lt;int&gt;&amp; nums) {
+        int n = (int)nums.size();
+        if (n == 0) return 0;
+        int best = INT_MIN;
+        for (int left = 0; left &lt; n; ++left) {
+            long long product = 1;                 // 边扩展右端点边累乘，避免重复计算
+            for (int right = left; right &lt; n; ++right) {
+                product *= nums[right];
+                best = max(best, (int)product);    // 中间量用 long long，回填时一定不会溢出
+            }
+        }
+        return best;
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>前后缀积双向扫描</h3>
+    </div>
+    <p class="ap-idea">把 0 看成切分点，对每一段分别从左往右累乘一遍、从右往左累乘一遍，两个方向都更新答案。为什么这样就够了：无 0 段的负数为偶数个时整段就是最优，为奇数个时最优解一定是「去掉最短的含奇数个负数的前缀」或「去掉最短的含奇数个负数的后缀」，而这正好对应某个前缀积或某个后缀积。代码里遇到 0 就把累乘器重置为 1。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(1)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：前后缀积双向扫描，时间 O(n)，空间 O(1)
+class Solution {
+public:
+    int maxProduct(vector&lt;int&gt;&amp; nums) {
+        int n = (int)nums.size();
+        if (n == 0) return 0;
+        int best = INT_MIN;
+        long long product = 1;
+        for (int x : nums) {                  // 从左往右：枚举每段无 0 区间的前缀积
+            product *= x;
+            best = max(best, (int)product);
+            if (x == 0) product = 1;          // 0 是分隔符，跨过它重新起算
+        }
+        product = 1;
+        for (int i = n - 1; i &gt;= 0; --i) {    // 从右往左：枚举每段无 0 区间的后缀积
+            product *= nums[i];
+            best = max(best, (int)product);
+            if (nums[i] == 0) product = 1;
+        }
+        return best;
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap3">
+    <div class="ap-head">
+      <span class="ap-no">解法 3</span>
+      <h3>滚动维护最大/最小乘积（推荐）</h3>
+    </div>
+    <p class="ap-idea">maxEnd 和 minEnd 分别表示以当前元素结尾的连续子数组的最大、最小乘积。扫到 x 时，新的最大值只可能来自三者之一：x 本身（从 x 重新开始一段）、maxEnd * x、minEnd * x（乘负数时最小值翻身），最小值同理。两个状态一起滚动，全程只用常数个变量，没有对正负号的分类讨论。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(1)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法三：滚动维护「以当前元素结尾」的最大 / 最小乘积，时间 O(n)，空间 O(1)
+class Solution {
+public:
+    int maxProduct(vector&lt;int&gt;&amp; nums) {
+        if (nums.empty()) return 0;
+        long long maxEnd = nums[0];   // 以 nums[i] 结尾的最大乘积
+        long long minEnd = nums[0];   // 以 nums[i] 结尾的最小乘积：再乘一个负数，它就是新的最大
+        long long best = nums[0];     // 初值必须是首元素，全是负数时才不会返回 0
+        for (int i = 1; i &lt; (int)nums.size(); ++i) {
+            long long x = nums[i];
+            // 两个新值都要用旧值算完再覆盖，否则会互相污染
+            long long nextMax = max(x, max(maxEnd * x, minEnd * x));
+            long long nextMin = min(x, min(minEnd * x, maxEnd * x));
+            maxEnd = nextMax;
+            minEnd = nextMin;
+            best = max(best, maxEnd);
+        }
+        return (int)best;
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">推荐 maxEnd/minEnd 滚动版：它把「负数会翻转最大最小」这件事直接编码进状态里，一行算新最大值、一行算新最小值，逻辑与不变量完全对应，五分钟就能默写；而且它天然支持「顺便返回区间左右端点」的追问，比前后缀积那招更通用。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>只维护最大乘积是这道题的头号错误：[-2,3,-4] 扫到 3 时 maxEnd = 3，但真正的最优解 24 必须用到「以 3 结尾的最小乘积 -6」，不维护 minEnd 就永远拿不到。</li><li>更新顺序必须先把 nextMax、nextMin 两个新值都算完再赋值。如果写成先覆盖 maxEnd 再用它去算 minEnd，第二步读到的已经是新值，状态就污染了，答案会飘。</li><li>best 的初值要用 nums[0] 或 INT_MIN，不能写 0：数组只有一个负数（如 [-2]）时正确答案是 -2，初值 0 会直接返回 0。</li><li>0 的处理三种写法都要能自洽：DP 版靠候选里的 x 本身把状态重置，前后缀版靠 if (x == 0) product = 1 断开链条，暴力版则靠每轮重开 product。</li><li>元素绝对值最大只有 10，但连乘次数可达 2×10⁴，虽然题目保证了前缀/后缀积在 int 范围内，中间量仍然建议用 long long 存、最后再转回 int，避免在变体数据上踩溢出。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果要返回乘积最大子数组的起止下标，状态该怎么加？（maxEnd 从哪个候选转移过来就记录对应的左端点，候选为 x 自身时左端点重置为 i）</li><li>如果数组里允许 0.5 这种绝对值小于 1 的数，前后缀积那招为什么失效？DP 版还成立吗？（DP 版不依赖「绝对值单调不减」，只要转移公式还在就仍然成立）</li><li>如果问的是「乘积最大的子序列」而不要求连续，怎么做？（数负数个数分类讨论，0 单独处理，本质是贪心，不再是 DP）</li><li>把这题和最大子数组和放在一起对比：为什么加法只需要一个状态、乘法需要两个？（加法里正负号不会让「最优」和「最差」互换，乘法会）</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn" href="word-break.html"><span>← 上一篇</span><b>单词拆分</b></a><a class="pn pn-next" href="house-robber.html"><span>下一篇 →</span><b>打家劫舍</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

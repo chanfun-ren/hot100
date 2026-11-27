@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>N 皇后 N-Queens · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/backtracking.html">回溯</a>
+  <h1>N 皇后 <span class="q-num">#51</span></h1>
+  <div class="q-meta"><span class="badge b-hard">困难</span><span class="q-en">N-Queens</span></div>
+  <div class="q-tags"><span class="tag">回溯</span><span class="tag">位运算</span></div>
+  <p class="q-brief">在 n×n 的棋盘上放 n 个皇后，要求任意两个都不在同一行、同一列、同一条斜线上。返回所有互不相同的合法摆法，每种摆法用 n 个长度为 n 的字符串表示，&#x27;Q&#x27; 表示皇后、&#x27;.&#x27; 表示空位。n 在 1 到 9 之间。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>N 皇后是回溯的教科书题，但它有一个能让代码减半的结构性观察：每一行必须放且只能放一个皇后，所以「行」天然就是递归的层号，我们只需要为当前行挑一个列。想清这一点，行冲突就直接消失了，合法性判断只剩「列」和「两条斜线」三件事。</p><p>两条斜线可以被统一成数组下标：主对角线（左上到右下）上 row - col 是常数，平移 n-1 后落在 [0, 2n-2]；副对角线（右上到左下）上 row + col 是常数，范围同样是 [0, 2n-2]。有了 col、diag、anti 三个布尔数组，一次冲突检查就是三次数组访问，O(1)，而且「放入时置位、回溯时清位」严格对称，不会残留状态。</p><p>如果想把常数再压一压，可以用三个整数的二进制位来表示占用：第 c 位为 1 表示第 c 列已被占。往下一行时，主对角线的占用整体左移一位、副对角线右移一位，斜线就自动跟着行号走了。n ≤ 9 时两种写法都足够快，位运算版更像炫技，换来的是可读性的下降。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a><a href="#ap3">3</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>逐行放置 + 扫描已放皇后判冲突</h3>
+    </div>
+    <p class="ap-idea">递归到第 row 行，尝试每一个列 c；放入之前把 0 到 row-1 行已经放好的皇后逐个比一遍——列相同，或者行距等于列距（abs(col[r] - c) == row - r），就算冲突。这是最贴近「人怎么摆棋」的写法，思路零门槛，但每尝试一个位置都要 O(n) 复核，剪枝也因此来得更晚。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n!·n) 最坏（每个候选位置都要 O(n) 复核），空间 O(n) 存每行皇后所在列加递归栈</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：逐行放皇后，放入前扫一遍已放好的皇后逐个判冲突
+class Solution {
+public:
+    vector&lt;vector&lt;string&gt;&gt; solveNQueens(int n) {
+        vector&lt;vector&lt;string&gt;&gt; res;
+        vector&lt;string&gt; board(n, string(n, &#x27;.&#x27;));
+        vector&lt;int&gt; queenCol;   // 第 r 行的皇后放在 queenCol[r] 列
+        place(0, board, queenCol, res);
+        return res;
+    }
+
+private:
+    void place(int row, vector&lt;string&gt;&amp; board, vector&lt;int&gt;&amp; queenCol,
+               vector&lt;vector&lt;string&gt;&gt;&amp; res) {
+        int n = (int)board.size();
+        if (row == n) {   // 每一行都放好了
+            res.push_back(board);
+            return;
+        }
+        for (int c = 0; c &lt; n; ++c) {
+            bool safe = true;
+            for (int r = 0; r &lt; row &amp;&amp; safe; ++r) {
+                // 同列，或同一斜线（行距等于列距）
+                if (queenCol[r] == c || abs(queenCol[r] - c) == row - r) safe = false;
+            }
+            if (!safe) continue;
+            queenCol.push_back(c);
+            board[row][c] = &#x27;Q&#x27;;
+            place(row + 1, board, queenCol, res);
+            board[row][c] = &#x27;.&#x27;;
+            queenCol.pop_back();
+        }
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>逐行回溯 + 三条占用标记（推荐）</h3>
+    </div>
+    <p class="ap-idea">开三个布尔数组，分别表示「这一列」「这条主对角线」「这条副对角线」是否已被占用，主对角线用 row - col + n - 1 编号、副对角线用 row + col 编号。尝试某个位置时三次数组访问就能判定合法性，放下时把三处一起置 true，回溯时再一起置 false。冲突检查从 O(n) 压到 O(1)，而代码依然是最标准的「尝试、递归、撤销」三段式，一眼能讲清。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n!)（每行只枚举未被占用的列，实际搜索树远小于 n^n），空间 O(n)（三个标记数组加递归栈，棋盘本身 O(n²)）</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：逐行回溯，用三条占用标记把「这个位置能不能放」压到 O(1)
+class Solution {
+public:
+    vector&lt;vector&lt;string&gt;&gt; solveNQueens(int n) {
+        size = n;
+        col.assign(n, false);
+        diag.assign(2 * n, false);   // 主对角线，编号 row - col + n - 1
+        anti.assign(2 * n, false);   // 副对角线，编号 row + col
+        board.assign(n, string(n, &#x27;.&#x27;));
+        result.clear();
+        solve(0);
+        return result;
+    }
+
+private:
+    int size;
+    vector&lt;bool&gt; col;
+    vector&lt;bool&gt; diag;
+    vector&lt;bool&gt; anti;
+    vector&lt;string&gt; board;
+    vector&lt;vector&lt;string&gt;&gt; result;
+
+    void solve(int row) {
+        if (row == size) {
+            result.push_back(board);
+            return;
+        }
+        for (int c = 0; c &lt; size; ++c) {
+            int d = row - c + size - 1;
+            int a = row + c;
+            if (col[c] || diag[d] || anti[a]) continue;   // 同列或同斜线已有皇后
+            col[c] = diag[d] = anti[a] = true;
+            board[row][c] = &#x27;Q&#x27;;
+            solve(row + 1);
+            board[row][c] = &#x27;.&#x27;;
+            col[c] = diag[d] = anti[a] = false;
+        }
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap3">
+    <div class="ap-head">
+      <span class="ap-no">解法 3</span>
+      <h3>位运算压缩状态</h3>
+    </div>
+    <p class="ap-idea">把三条标记压进三个整数：第 c 位表示第 c 列被占。每行先算 free = ~(cols | diag | anti) &amp; ((1 &lt;&lt; n) - 1)，里面为 1 的位就是本行能放的位置；再用 lowbit 逐个取出，用 __builtin_ctz 还原成列号。递归到下一行时主对角线整体左移一位、副对角线右移一位，斜线的传递就写在移位里。三个数组降成三个整数，常数也更小。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n!)，空间 O(n)（三个整数加棋盘），n ≤ 9 时单次搜索在微秒级</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法三：把三条占用标记压进一个整数，用位运算枚举可用列
+class Solution {
+public:
+    vector&lt;vector&lt;string&gt;&gt; solveNQueens(int n) {
+        size = n;
+        board.assign(n, string(n, &#x27;.&#x27;));
+        result.clear();
+        solve(0, 0, 0, 0);
+        return result;
+    }
+
+private:
+    int size;
+    vector&lt;string&gt; board;
+    vector&lt;vector&lt;string&gt;&gt; result;
+
+    // cols / diag / anti 的二进制第 c 位为 1 表示该列（斜线）已被占用
+    void solve(int row, int cols, int diag, int anti) {
+        if (row == size) {
+            result.push_back(board);
+            return;
+        }
+        int full = (1 &lt;&lt; size) - 1;
+        int free = ~(cols | diag | anti) &amp; full;   // 本行还能放的列
+        while (free) {
+            int bit = free &amp; (-free);   // 取最低位的 1
+            free ^= bit;
+            int c = __builtin_ctz(bit); // 这个 1 在第几位，就是第几列
+            board[row][c] = &#x27;Q&#x27;;
+            // 往下一行时，主对角线的占用整体左移一位，副对角线右移一位
+            solve(row + 1, cols | bit, ((diag | bit) &lt;&lt; 1) &amp; full, (anti | bit) &gt;&gt; 1);
+            board[row][c] = &#x27;.&#x27;;
+        }
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">推荐三条标记数组的版本：它是这题唯一真正值得默写的形态——三个数组的语义一句话能讲清，置位与清位严格对称，面试官中途打断也能接着往下讲。位运算版更短更快，但把「斜线为什么要左移右移」讲明白花掉的时间比省下的代码更多，适合作为「我还知道另一种写法」的收尾，而不是主答案。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>三条标记必须严格成对：置 true 的位置和置 false 的位置要一一对应。漏掉任何一条的撤销，后续分支都会误判为冲突，答案变少甚至直接为空。</li><li>主对角线数组要开 2n 而不是 n：row - col 的范围是 -(n-1) 到 n-1，平移 n-1 后是 0 到 2n-2，按 n 开一定越界。</li><li>递归出口必须是 row == n 才收集棋盘，写成 row == n - 1 只放了 n-1 个皇后，答案数量对不上而且棋盘上少一个 Q。</li><li>收集答案时要把整个 board 拷贝进结果；如果图省事反复 push 同一个 board 对象，最后所有答案会长得一模一样。</li><li>位运算版里 free 取反后必须 &amp; ((1 &lt;&lt; n) - 1) 截断高位，否则高位全是 1，lowbit 会把不属于棋盘的列也当成合法位置。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果只要求返回解的个数（52 题 N 皇后 II），代码能省掉哪些部分？</li><li>如果棋盘上有若干格子是坏的、不能放皇后，三标记方案要怎么扩展？</li><li>n = 9 时一共只有 352 个解，你会怎么进一步压缩搜索空间？</li><li>如果要求把旋转和镜像视为同一种摆法去重，最省事的判重方式是什么？</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn" href="palindrome-partitioning.html"><span>← 上一篇</span><b>分割回文串</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

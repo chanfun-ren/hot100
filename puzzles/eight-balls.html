@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>8 个球中找出偏重的那一个 · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link is-active" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../puzzles.html">面试智力题</a>
+  <h1>8 个球中找出偏重的那一个</h1>
+  <div class="q-meta"><span class="badge b-easy">简单</span><span class="q-en">称重与称量</span></div>
+  <div class="prose q-question"><p>有 8 个外观完全相同的球，编号 1 到 8。已知其中恰好有 1 个球比其余 7 个重，其余 7 个重量完全相同，但不知道是哪一个，也不知道它究竟重多少。工具是一台双盘天平，每次可以把任意若干个球放上左右两盘，天平只回答「左重」「右重」「平衡」三种结果之一。要求在最坏情况下用最少的称量次数，保证一定找出那个偏重的球。问：最少需要几次？</p><p>规则澄清：偏重方向是已知的（不存在偏轻的可能），所以每个球只有一种可能状态；天平不显示具体重量差，只给三态结果；每次左右两盘放的球数必须相同才有意义（否则正常球多的一侧必然下沉）；允许有些球完全不上秤；称量次数按最坏情况计，要求给出每一场左右盘各放哪些球。</p><p>请给出完整方案，并说明两件事：为什么 1 次称量一定不够，以及为什么 2 次称量一定够。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">这题在考什么</h2>
+  <div class="prose"><p>这是一道「信息论下界恰好等于构造上界」的典型题。每次称量只有三种结果，t 次称量最多区分 3^t 种情况。本题只有 8 种情况（重球是 1 到 8 号之一），而 3 的一次方等于 3，小于 8；3 的二次方等于 9，不小于 8。所以下界是 2 次——只要再构造出 2 次必胜的方案，就同时证明了最优性。</p><p>构造的关键不是「对半砍」，而是「三分且每份都不超过剩余次数能区分的容量」。只剩 1 次称量时，最多区分 3 种情况，因此第一次称完，无论出现哪种结果，候选数都必须不超过 3。8 个球分成三堆只能是 3、3、2，于是第一次就称 3 对 3，剩 2 个不上秤。</p><p>最常见的错答是 4 对 4：若不平衡，重球在重的那 4 个里，只剩 1 次称量却要区分 4 个候选，而 1 次称量只有 3 种结果，必然有一个候选被漏掉。这不是技巧不够，是信息量不够——一次称量装不下 4 个候选。</p><p>第二次称量沿用同一条原则：候选有 3 个时，称其中 1 个对 1 个，让「左重 / 右重 / 平衡」分别对应三个候选（第三个不上秤）；候选有 2 个时，称 1 对 1，此时不会有「平衡」这一支，两种结果正好对应两个候选。也就是说，每次称量都在做「把当前候选集切成三份」这件事，切得越均匀越省次数。</p><p>这题和「12 枚硬币、不知假币偏重还是偏轻」是两种不同的题，不要混着背。8 球题方向已知，每球只有 1 种状态（共 8 种情况），考的是「把情况数压进 3^t，并让每次三分尽量均匀」；12 硬币题方向未知，每枚有 2 种状态（共 24 种情况），考的是「用天平倾斜的方向同时编码『是哪枚』和『偏重还是偏轻』」，首次 4 对 4 之后还要按「左重 / 右重」分别设计后续称法。前者是纯粹的均匀三分，后者多了一层「方向符号」的信息利用。</p></div>
+</section>
+
+<details class="answer">
+  <summary>展开答案</summary>
+  <div class="prose"><p>答案：2 次。第一次称量：1、2、3 号放左盘，4、5、6 号放右盘，7、8 号不上秤。三种结果分别处理如下。</p><p>情况一，平衡：说明 1 到 6 号全是正常球，重球在 7、8 号里。第二次称 7 号对 8 号，哪边重哪边的球就是重球（若 7 号重则答案是 7 号，否则是 8 号）。</p><p>情况二，左重：重球在 1、2、3 号中。第二次称 1 号对 2 号——若左重则是 1 号，若右重则是 2 号，若平衡则是 3 号（3 号没上秤，排除法得到）。情况三，右重：重球在 4、5、6 号中，第二次称 4 号对 5 号——左重是 4 号，右重是 5 号，平衡是 6 号。三种情况都恰好用了 2 次，最坏情况也是 2 次。</p><p>为什么 2 次是最少：1 次称量只有 3 种结果，最多覆盖 3 种情况，8 个候选至少需要 2 次，这是信息论下界；上面的方案在最坏情况（左重或右重）下用满 2 次，平衡时也必须是 2 次（两个候选取一，1 次称量才够），所以 2 次可达。反过来，为什么第一次不能称 4 对 4：一旦不平衡就剩 4 个候选，而 1 次称量只有 3 种结果，装不下 4 个候选。更一般地，若还剩 r 次称量，当前候选数必须不超过 3^r；本题 2 次的总容量是 9，8 个候选刚好装得下，因此 2 次既是下界也是答案。</p></div>
+</details>
+
+<section class="block">
+  <h2 class="h2">可迁移的思维</h2>
+  <ul class="bullet"><li>先算信息下界：每次称量三态，t 次最多区分 3^t 种情况，下界是 ⌈log₃(情况数)⌉。</li><li>构造要「三分而均匀」：每种结果留下的候选数，都不得超过剩余次数能区分的容量。</li><li>把候选分成「左盘、右盘、不上秤」三组，是称量题的固定套路，第二次称量继续三分。</li><li>方向已知时 8 个球只要 2 次；方向未知时每个球的状态翻倍，同样的 8 个球就需要 3 次。</li><li>错答多错在只想「对半砍」：天平给的是三叉信息，不是二叉的。</li><li>思路要能解释「为什么不是 4 对 4」：不平衡分支剩 4 个候选，超过 1 次称量的 3 种结果。</li></ul>
+  <h2 class="h2">变体</h2><ul class="bullet"><li>变体：8 个球中 1 个偏轻（其余正常），方案完全不变，只需把「哪边重」换成「哪边轻」。</li><li>变体：8 个球、不知偏重还是偏轻，需要 3 次：情况数变成 16 种，2 次只有 9 种结果装不下。</li><li>变体：9 个球、1 个偏重，恰好 2 次——3 的二次方等于 9，两次称量可以把 9 种情况一一对应。</li><li>变体：12 枚硬币、1 枚假币且不知轻重，3 次为何够、13 枚为何不够：13 枚共有 26 种情况，虽没超过 27 种结果，但首次称 k 对 k 时，不平衡分支有 2k 种情况、平衡分支有 2(13−2k) 种情况，各要求不超过 9，于是 2k ≤ 9 给出 k ≤ 4，而 2(13−2k) ≤ 9 给出 k ≥ 5，两者矛盾，故 3 次无解。</li></ul>
+</section>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

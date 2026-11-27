@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>组合总和 Combination Sum · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/backtracking.html">回溯</a>
+  <h1>组合总和 <span class="q-num">#39</span></h1>
+  <div class="q-meta"><span class="badge b-medium">中等</span><span class="q-en">Combination Sum</span></div>
+  <div class="q-tags"><span class="tag">数组</span><span class="tag">回溯</span><span class="tag">剪枝</span><span class="tag">动态规划</span></div>
+  <p class="q-brief">给定一个不含重复元素的正整数数组 candidates 和目标值 target，返回所有和为 target 的组合，同一个数字可以被无限次选用。组合按内容区分，顺序不同视为同一个解；candidates 长度 1 到 30，元素 2 到 40，target 1 到 40，保证解的个数有限。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>这题要同时解决两个问题：怎么枚举，以及怎么去重。枚举上，因为每个数可以无限次使用，搜索树的某个节点选完 candidates[i] 之后还能再选它，所以下一次递归传的是同一个下标 i 而不是 i + 1。去重上，[2,3,3] 和 [3,2,3] 是同一个组合，只要规定「候选值只能按非递减的顺序被选中」，每个组合就只有一个生成路径——实现上就是每层从 start 开始往后枚举，绝不回头。</p><p>剪枝成立的前提是数组有序：排序后一旦 candidates[i] 大于剩余目标 rest，它后面的值只会更大，整段候选都不必试，直接 break。这一句 break 让搜索树砍掉了大量必然失败的子树，是这道题从「能过」到「跑得快」的分水岭。</p><p>还有一个完全不同的视角：完全背包。把「和为 t 的所有组合」当成 DP 状态，按候选值逐个加入，dp[t] 由 dp[t - value] 的每个组合末尾追加 value 得到。它和回溯枚举的是同一批解，但回溯可以靠有序性提前掉头，DP 不能，所以面试首选回溯；DP 更适合被追问「只要方案数」「要最少硬币数」的场景。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a><a href="#ap3">3</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>按使用次数枚举</h3>
+    </div>
+    <p class="ap-idea">不去想「下一个选哪个」，而是逐个决定「每个候选值用几次」：对 candidates[index] 枚举 0 到 rest/value 次，把相应个数的值压进 path，再递归到下一个下标。因为候选值的处理顺序被下标固定，天然不会产生 [2,3,3] 与 [3,2,3] 这种重复解。它的浪费在于：一旦剩下的候选值全都大于 rest，它仍然要一路递归到底才发现无解，没有依据有序性把整段候选一次性放弃，搜索树规模上界是 ∏(⌊target/cᵢ⌋+1)。</p>
+    <p class="ap-cx"><span>复杂度</span>时间上界 O(∏(⌊target/cᵢ⌋ + 1))，最坏指数级；空间 O(⌊target/min⌋) 递归栈</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：按「每个候选值用几次」枚举，不排序也不提前放弃，时间指数级
+class Solution {
+public:
+    vector&lt;vector&lt;int&gt;&gt; combinationSum(vector&lt;int&gt;&amp; candidates, int target) {
+        vector&lt;vector&lt;int&gt;&gt; res;
+        vector&lt;int&gt; path;
+        dfs(candidates, 0, target, path, res);
+        return res;
+    }
+
+private:
+    void dfs(const vector&lt;int&gt;&amp; candidates, int index, int rest, vector&lt;int&gt;&amp; path, vector&lt;vector&lt;int&gt;&gt;&amp; res) {
+        if (rest == 0) {                                 // 恰好凑满，path 里就是一个解
+            res.push_back(path);
+            return;
+        }
+        if (index == (int)candidates.size()) return;
+        int value = candidates[index];
+        int used = 0;                                    // 当前 path 末尾压了几个 value
+        for (int count = 0; count * value &lt;= rest; ++count) {
+            if (count &gt; 0) {
+                path.push_back(value);
+                ++used;
+            }
+            dfs(candidates, index + 1, rest - count * value, path, res);
+        }
+        for (int i = 0; i &lt; used; ++i) path.pop_back();  // 本层用完，恢复 path
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>排序 + 起点递增 + 剪枝回溯（推荐）</h3>
+    </div>
+    <p class="ap-idea">先排序，然后写最经典的回溯：dfs(start, rest) 表示「还能从下标 start 及以后选，还差 rest」。循环让 i 从 start 走到末尾：把 candidates[i] 压入 path，下一次递归仍然传 i（同一个数可以再用），回来再 pop。因为数组有序，一旦 candidates[i] &gt; rest 就 break，后面的值更大、更不可能凑成。每个节点的分支数不超过 n，深度不超过 target/min，且只有 rest 恰好为 0 时才收集。</p>
+    <p class="ap-cx"><span>复杂度</span>时间与搜索树节点数同阶，上界 O(n^(target/min)) 的指数级；空间 O(target/min) 递归栈</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：排序 + 起点递增 + 剪枝回溯，时间与搜索树节点数同阶，空间 O(target/min)
+class Solution {
+public:
+    vector&lt;vector&lt;int&gt;&gt; combinationSum(vector&lt;int&gt;&amp; candidates, int target) {
+        sort(candidates.begin(), candidates.end());   // 剪枝成立的前提
+        vector&lt;vector&lt;int&gt;&gt; res;
+        vector&lt;int&gt; path;
+        dfs(candidates, 0, target, path, res);
+        return res;
+    }
+
+private:
+    void dfs(const vector&lt;int&gt;&amp; candidates, int start, int rest, vector&lt;int&gt;&amp; path, vector&lt;vector&lt;int&gt;&gt;&amp; res) {
+        if (rest == 0) {                              // 正好凑满，path 就是一个解
+            res.push_back(path);
+            return;
+        }
+        for (int i = start; i &lt; (int)candidates.size(); ++i) {
+            if (candidates[i] &gt; rest) break;          // 有序：它后面的更大，整段都不可能
+            path.push_back(candidates[i]);
+            dfs(candidates, i, rest - candidates[i], path, res);   // 传 i 而不是 i+1，同一个数可以再用
+            path.pop_back();
+        }
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap3">
+    <div class="ap-head">
+      <span class="ap-no">解法 3</span>
+      <h3>完全背包 DP</h3>
+    </div>
+    <p class="ap-idea">把答案按和值分桶：ways[t] 存「只用已经处理过的候选值」凑出 t 的全部组合，初始 ways[0] 里放一个空组合。外层按候选值遍历、内层按和从小到大遍历（这正是完全背包的方向，保证同一个值可以被反复使用），遇到 value 时把 ways[sum - value] 里每个组合末尾追加 value 后放进 ways[sum]。由于 value 的加入顺序被外层固定，同一个组合只会以非递减顺序生成一次，不需要任何去重。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n·target·S)，S 是 dp 表中累积的组合个数，与输出规模同阶；空间 O(S·L)，L 为组合平均长度</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法三：完全背包式 DP，按候选值顺序拼出所有组合，时间与输出规模同阶
+class Solution {
+public:
+    vector&lt;vector&lt;int&gt;&gt; combinationSum(vector&lt;int&gt;&amp; candidates, int target) {
+        // ways[t]：只用当前及之前处理过的候选值凑出 t 的全部组合
+        vector&lt;vector&lt;vector&lt;int&gt;&gt;&gt; ways(target + 1);
+        ways[0] = {{}};                    // 和为 0 的空组合，是整张表的种子
+        for (int value : candidates) {
+            for (int sum = value; sum &lt;= target; ++sum) {
+                // sum 从小到大：value 可以被重复使用；外层固定 value 的顺序：不会产生排列重复
+                for (const vector&lt;int&gt;&amp; prev : ways[sum - value]) {
+                    vector&lt;int&gt; extended = prev;
+                    extended.push_back(value);
+                    ways[sum].push_back(extended);
+                }
+            }
+        }
+        return ways[target];
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">排序 + 起点递增 + 剪枝的回溯是唯一值得背的版本：一个函数三个参数，循环里一句 break 就是全部剪枝，深度由 rest 自动收敛。去重靠的是「只能从 start 往后选」这条不变量，而不是事后拿 set 过滤——面试时能把这条不变量讲清楚，基本就过关了。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>递归必须传 i 而不是 i + 1：题目允许同一个数无限次使用，传 i + 1 就变成每个数最多用一次，[2,2,2] 这类解会直接漏掉。</li><li>去重千万别用 set&lt;vector&lt;int&gt;&gt; 事后过滤：能过但复杂度和常数都很难看，而且说明没想清楚搜索树为什么本来就不重复。</li><li>剪枝只能是 break 不能是 continue：数组已经排好序，candidates[i] &gt; rest 之后的所有值都更大，continue 只是白跑 n - i 次判断。</li><li>忘记 sort 时 break 会提前砍掉合法的解，症状是「答案莫名变少」而不是超时，排查时先检查排序。</li><li>循环变量 i 必须是局部变量：用成员变量或外层变量在递归里会被覆盖，回到上层后循环就乱了。</li><li>收集答案时写的是 res.push_back(path) 的拷贝；如果为了省拷贝改成存指针或引用，回溯一 pop 答案就全被改掉。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果 candidates 里有重复元素、每个数最多用一次（LC 40），去重要怎么加？（排序后在同一个 for 循环里跳过 i &gt; start 且 candidates[i] == candidates[i-1] 的分支，递归传 i + 1）</li><li>如果只要求返回解的个数而不是所有解（LC 377 的组合总和 IV），DP 怎么写？（dp[0] = 1，dp[t] += dp[t - c]，注意 377 把不同顺序算不同方案，和这道题的无序组合不是同一个问题）</li><li>如果 target 大到 10⁵ 而 candidates 只有几个很小的数，回溯还能跑吗？（解的数量本身就是天文数字，只能改求方案数、最少个数这类聚合量，用 DP 而不是枚举）</li><li>如果允许 candidates 里有负数、每个数最多用一次，还能用 candidates[i] &gt; rest 就 break 吗？（不能，负数破坏有序性剪枝，问题退化成 NP 难的子集和，只能老老实实搜）</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn" href="generate-parentheses.html"><span>← 上一篇</span><b>括号生成</b></a><a class="pn pn-next" href="permutations.html"><span>下一篇 →</span><b>全排列</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>二叉树的层序遍历 Binary Tree Level Order Traversal · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/binary-tree.html">二叉树</a>
+  <h1>二叉树的层序遍历 <span class="q-num">#102</span></h1>
+  <div class="q-meta"><span class="badge b-medium">中等</span><span class="q-en">Binary Tree Level Order Traversal</span></div>
+  <div class="q-tags"><span class="tag">二叉树</span><span class="tag">广度优先搜索</span><span class="tag">队列</span></div>
+  <p class="q-brief">给定一棵二叉树的根节点 root，按层从上到下、每层从左到右返回所有节点的值，结果是二维数组。节点数 0 到 2000，节点值在 -1000 到 1000 之间，空树要返回空数组。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>层序遍历的定义本身就规定了访问顺序：必须先把第 d 层全部访问完，才能碰第 d+1 层。队列的先进先出恰好给出这个顺序——第 d 层的节点先于第 d+1 层入队，也就一定先于它们出队。看到「按层」两个字，第一反应就该是队列。</p><p>真正容易写错的不是队列，而是「怎么知道一层结束了」。常见做法有三种：在队列里塞空指针当分层符、维护两个队列交替、或者每轮循环开始时先把 q.size() 冻结成 width 再消费恰好 width 个。前两种都要额外判断，第三种最省事——因为在这 width 次出队过程中新入队的全是下一层，天然不会混进来。</p><p>也可以完全不用队列：把结果数组当成「深度 → 这一层值列表」的桶，DFS 时带上 depth，第一次到达某一层就补一个空桶。这样省掉了队列，但访问顺序和输出顺序不一致，递归栈也不能省。面试时先讲 BFS，被追问「不用队列行不行」再给出这一版，层次感会很好。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>DFS 递归按深度归桶</h3>
+    </div>
+    <p class="ap-idea">把结果数组看成深度到值列表的映射：递归时带上当前深度 depth，若 depth 刚好等于桶的数量，说明第一次来到这一层，先 push 一个空 vector，再把节点值追加进去，然后照常递归左右孩子。递归是深度优先的，同一层节点不会被连续访问，但桶按深度索引，所以最终每一层内部仍然是自左向右的顺序。代价是递归栈占 O(h)，且对超深树有爆栈风险。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(h) 递归栈加 O(n) 结果数组</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：DFS 递归，把节点按深度塞进对应的桶，时间 O(n)，空间 O(h)+O(n)
+class Solution {
+public:
+    vector&lt;vector&lt;int&gt;&gt; levelOrder(TreeNode* root) {
+        vector&lt;vector&lt;int&gt;&gt; levels;
+        dfs(root, 0, levels);
+        return levels;
+    }
+
+private:
+    void dfs(TreeNode* node, int depth, vector&lt;vector&lt;int&gt;&gt;&amp; levels) {
+        if (!node) return;
+        // 第一次触到第 depth 层时，桶的数量刚好等于 depth，补一个空桶
+        if (depth == (int)levels.size()) levels.push_back({});
+        levels[depth].push_back(node-&gt;val);
+        dfs(node-&gt;left, depth + 1, levels);
+        dfs(node-&gt;right, depth + 1, levels);
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>BFS 队列按层冻结宽度（推荐）</h3>
+    </div>
+    <p class="ap-idea">根节点入队后循环：每轮先用 q.size() 量出本层节点数 width，然后弹出恰好 width 个节点、把值写进本层，同时把它们的非空左右孩子压到队尾。冻结宽度这一步是整个解法的关键，它让「本层」和「下一层」共处一个队列却泾渭分明；每个节点最多入队一次、出队一次，总时间是严格的 O(n)，额外空间只取决于树的最大宽度。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(w)，w 为树的最大宽度，最坏 O(n)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：BFS + 每轮冻结队列宽度，时间 O(n)，空间 O(w)
+class Solution {
+public:
+    vector&lt;vector&lt;int&gt;&gt; levelOrder(TreeNode* root) {
+        vector&lt;vector&lt;int&gt;&gt; levels;
+        if (!root) return levels;
+        queue&lt;TreeNode*&gt; q;
+        q.push(root);
+        while (!q.empty()) {
+            int width = (int)q.size();   // 先量出本层节点数，循环中入队的都是下一层
+            levels.push_back({});
+            levels.back().reserve(width);
+            for (int i = 0; i &lt; width; ++i) {
+                TreeNode* node = q.front();
+                q.pop();
+                levels.back().push_back(node-&gt;val);
+                if (node-&gt;left) q.push(node-&gt;left);
+                if (node-&gt;right) q.push(node-&gt;right);
+            }
+        }
+        return levels;
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">BFS 加 q.size() 冻结宽度是层序遍历的标准解：不需要哨兵、不需要第二个容器，while 里套一个定长 for 就是一层，读代码的人一眼能看出「这里在处理第 d 层」。背的时候只需记住「先量宽度，再消费这么多」。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>把 q.size() 直接写进 for 的条件里：q.size() 会随着孩子入队不断变大，这一轮永远停不下来，而且会把下一层的数据混进当前层。必须在循环前用一个 int 变量把宽度存下来。</li><li>忘了判空树：把 nullptr 直接 push 进队列，后面取 node-&gt;val 就是空指针解引用。要么函数开头 if (!root) return {};，要么入队前判空。</li><li>孩子入队前要判空，否则队列里会混进 nullptr；判空除了防崩，也避免队列被大量空指针撑大。</li><li>DFS 版本里桶的扩容时机要写成 depth == levels.size()（或 &gt;=），写成 depth &gt; levels.size() 会跳过一层，导致下标越界。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果要自底向上层序（LC 107），怎么改最省事？（BFS 不变，最后把结果 reverse 一下，或者按深度插入时插到最前面）</li><li>如果要之字形交替方向（LC 103），队列需要改吗？（不用，只在处理第 d 层时决定 push_back 还是 push_front）</li><li>如果要求每层的最大值、平均值或者树的右视图呢？（框架不动，把「收集整层」换成「层内聚合」，右视图就是每层最后一个节点）</li><li>树退化成 2000 个节点的链时，BFS 和 DFS 谁更危险？（DFS 递归深度 2000 有爆栈风险，BFS 队列几乎不占空间；反过来完全二叉树最宽的一层有 n/2 个节点，BFS 要 O(n) 内存，DFS 只要 O(log n) 栈）</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn" href="validate-binary-search-tree.html"><span>← 上一篇</span><b>验证二叉搜索树</b></a><a class="pn pn-next" href="construct-binary-tree-from-preorder-and-inorder-traversal.html"><span>下一篇 →</span><b>从前序与中序遍历序列构造二叉树</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>字母异位词分组 Group Anagrams · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/hash.html">哈希</a>
+  <h1>字母异位词分组 <span class="q-num">#49</span></h1>
+  <div class="q-meta"><span class="badge b-medium">中等</span><span class="q-en">Group Anagrams</span></div>
+  <div class="q-tags"><span class="tag">哈希表</span><span class="tag">字符串</span><span class="tag">排序</span><span class="tag">计数</span></div>
+  <p class="q-brief">给定一个字符串数组 strs，把所有互为字母异位词的字符串分到同一组并返回，组内顺序、组间顺序都不作要求。字符串只含小写英文字母，数组长度不超过 10⁴，单个串长度不超过 100，空串也是合法输入。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>字母异位词的本质是「每个字母各出现了几次」完全相同，与字符顺序无关。所以分组不需要两两比较，而是给每个串算一个与顺序无关的指纹，再用哈希表按指纹归并——这是所有「按等价关系分组」问题的通用套路。</p><p>指纹怎么选决定了复杂度：排序指纹写得最短，代价是每个串 O(k log k)；计数指纹要多写几行，但每个串只扫一遍。面试时先给排序版保证正确，再主动升级到计数版，正好展示「先做对、再做快」的节奏。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>排序键 + 哈希表</h3>
+    </div>
+    <p class="ap-idea">把每个字符串排序，得到的字典序最小排列就是它所在组的指纹：互为异位词的两个串排序后必然逐字符相同，不是异位词则必然不同。以排序结果为 key 塞进哈希表即可。时间是 n 个串各排一次序，O(n·k log k)，k 为最长串长；代价是每个 key 要额外存一份排序后的副本，空间 O(n·k)。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n·k log k)，空间 O(n·k)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：把每个串排序后作为分组键，时间 O(n·k log k)，空间 O(n·k)
+class Solution {
+public:
+    vector&lt;vector&lt;string&gt;&gt; groupAnagrams(vector&lt;string&gt;&amp; strs) {
+        unordered_map&lt;string, vector&lt;string&gt;&gt; groups;
+        for (const string&amp; s : strs) {
+            string key = s;
+            sort(key.begin(), key.end());       // 异位词排序后得到同一个串
+            groups[key].push_back(s);
+        }
+
+        vector&lt;vector&lt;string&gt;&gt; ans;
+        ans.reserve(groups.size());
+        for (auto&amp; [key, group] : groups) {
+            ans.push_back(move(group));         // 整组搬走，避免逐个字符串拷贝
+        }
+        return ans;
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>26 字母计数键 + 哈希表（推荐）</h3>
+    </div>
+    <p class="ap-idea">用 26 个字节记录每个字母的出现次数，直接作为 unordered_map 的 string 键：构造 key 只需扫一遍串，O(k)，比排序省掉 log k；计数天然与字母顺序无关，异位词得到逐字节相同的 key。单个串长度不超过 100，所以每个计数一定放得进一个字节，不需要转成十进制字符串。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n·k)（期望），空间 O(n·k)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：26 个字母的计数作为分组键，时间 O(n·k)，空间 O(n·k)
+class Solution {
+public:
+    vector&lt;vector&lt;string&gt;&gt; groupAnagrams(vector&lt;string&gt;&amp; strs) {
+        unordered_map&lt;string, vector&lt;string&gt;&gt; groups;
+        for (const string&amp; s : strs) {
+            string key(26, char(0));            // 每个字节存一个字母的计数
+            for (char c : s) {
+                ++key[c - &#x27;a&#x27;];                 // 串长 &lt;= 100，单字节存得下
+            }
+            groups[key].push_back(s);
+        }
+
+        vector&lt;vector&lt;string&gt;&gt; ans;
+        ans.reserve(groups.size());
+        for (auto&amp; [key, group] : groups) {
+            ans.push_back(move(group));
+        }
+        return ans;
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">推荐计数键版本：它把每个串的处理压到 O(k)，代码只有一个计数循环加一次哈希表插入，key 用 26 个字节天然无歧义；面试官追问「还能不能更快」时，你已经站在终点。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>别用 char(&#x27;0&#x27; + count) 拼计数：串长可达 100，&#x27;0&#x27; + 100 超出有符号 char 的范围，是未定义行为；改用 string(26, char(0)) 直接存二进制计数，每个字节最大 100，既安全又无歧义。</li><li>空串是合法输入，它的指纹是 26 个 0 字节，必须和其他空串分到同一组；不要写 if (s.empty()) continue，那会少输出一组。</li><li>哈希表的 key 是指纹，插入时必须 push_back(s) 保留原串；如果顺手把排序后的字符串当答案存进去，输出的每个单词都会是字典序最小排列。</li><li>结果组间顺序任意，别再多做一次排序；把每一组 move 进答案，避免上万个串的整组拷贝。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果字符集扩到大小写字母加数字（62 个），计数键要怎么改？什么情况下反而该退回排序键？</li><li>如果要求结果按每组第一个串的字典序输出，排序加在哪一步？总复杂度变成多少？</li><li>如果 n 很小但每个串长达 10⁵，排序键和计数键谁更划算？把两种指纹的单串代价分别写出来。</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn" href="two-sum.html"><span>← 上一篇</span><b>两数之和</b></a><a class="pn pn-next" href="longest-consecutive-sequence.html"><span>下一篇 →</span><b>最长连续序列</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

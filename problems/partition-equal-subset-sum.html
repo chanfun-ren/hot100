@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>分割等和子集 Partition Equal Subset Sum · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/dp.html">动态规划</a>
+  <h1>分割等和子集 <span class="q-num">#416</span></h1>
+  <div class="q-meta"><span class="badge b-medium">中等</span><span class="q-en">Partition Equal Subset Sum</span></div>
+  <div class="q-tags"><span class="tag">动态规划</span><span class="tag">背包问题</span><span class="tag">数组</span></div>
+  <p class="q-brief">给定只含正整数的数组 nums（长度 1 到 200，元素取值 1 到 100），判断能否把它划分成两个子集，使两个子集的元素和相等。等价于：能否从数组中挑出一部分数，使它们的和恰好等于总和的一半。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>先做一步等价转换：两边和相等，说明每边的和都必须是总和的一半。所以总和为奇数时可以立刻判负；为偶数时问题就变成「能否从 nums 里挑若干个数，和恰好是 total/2」——每个数只有选和不选两种状态，这是一个标准的 0/1 背包存在性问题，而不是计数问题。</p><p>识别出背包之后状态就固定了：dp[j] 表示「能否凑出和 j」。真正决定成败的细节是内层循环的方向——正序时 dp[j-value] 可能在本轮刚被更新过，等于把同一个 value 用了多次，那就退化成完全背包；逆序保证 dp[j-value] 读到的还是「上一层」的值，每个数最多用一次。这一条是 0/1 背包和完全背包唯一的分界线。</p><p>这题还能再往前推一步：把 bool 数组换成 bitset，一句 dp |= dp &lt;&lt; value 就把「所有可达和整体平移 value 再并回去」表达完了，常数小 64 倍。面试里写出一维逆序版已经满分，能顺口说出 bitset 这个压位技巧是明显的加分项。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>二维 0/1 背包 DP</h3>
+    </div>
+    <p class="ap-idea">canMake[i][j] 表示「只考虑前 i 个数，能否凑出和 j」。转移分两种情况：不选第 i 个数，答案沿用 canMake[i-1][j]；选第 i 个数，则要求 j &gt;= nums[i-1] 且 canMake[i-1][j-nums[i-1]] 为真。语义最直白，也最容易讲清楚「为什么每个数只能用一次」，代价是要开一张 (n+1) × (target+1) 的表，n = 200、target = 10000 时约 2×10⁶ 个状态。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n × target)，空间 O(n × target)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：二维 0/1 背包，时间 O(n × target)，空间 O(n × target)
+#include &lt;numeric&gt;
+
+class Solution {
+public:
+    bool canPartition(vector&lt;int&gt;&amp; nums) {
+        int total = accumulate(nums.begin(), nums.end(), 0);
+        if (total % 2 != 0) return false;          // 总和是奇数，永远分不出相等的两半
+        int target = total / 2;
+        int n = (int)nums.size();
+        // canMake[i][j]：只考虑前 i 个数，能否凑出和 j
+        vector&lt;vector&lt;bool&gt;&gt; canMake(n + 1, vector&lt;bool&gt;(target + 1, false));
+        for (int i = 0; i &lt;= n; ++i) canMake[i][0] = true;   // 一个都不选就能凑出 0
+        for (int i = 1; i &lt;= n; ++i) {
+            int value = nums[i - 1];
+            for (int j = 1; j &lt;= target; ++j) {
+                canMake[i][j] = canMake[i - 1][j];           // 情况一：不选 value
+                if (j &gt;= value &amp;&amp; canMake[i - 1][j - value]) {
+                    canMake[i][j] = true;                    // 情况二：选 value，余下的和交给前 i-1 个数
+                }
+            }
+        }
+        return canMake[n][target];
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>一维滚动数组 + 逆序（推荐）</h3>
+    </div>
+    <p class="ap-idea">把二维表压成一行：reachable[j] 表示「能否凑出和 j」，每读入一个数 value 就让它更新自己这一层。因为 reachable[j] 只依赖上一层的 reachable[j] 和 reachable[j-value]，所以内层 j 必须从 target 逆序遍历到 value——这样 reachable[j-value] 在本次更新中还没被改过，仍然是上一层(不含当前数)的值，从根本上保证了每个数最多用一次。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n × target)，空间 O(target)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：一维滚动数组 + 逆序遍历，时间 O(n × target)，空间 O(target)
+#include &lt;numeric&gt;
+
+class Solution {
+public:
+    bool canPartition(vector&lt;int&gt;&amp; nums) {
+        int total = accumulate(nums.begin(), nums.end(), 0);
+        if (total % 2 != 0) return false;       // 奇数总和直接判负
+        int target = total / 2;
+        // reachable[j]：已经处理过的数能否凑出和 j
+        vector&lt;char&gt; reachable(target + 1, 0);
+        reachable[0] = 1;
+        for (int value : nums) {
+            // 必须逆序：正序会让 value 在本轮里被反复使用，那就成了完全背包
+            for (int j = target; j &gt;= value; --j) {
+                if (reachable[j - value]) reachable[j] = 1;
+            }
+        }
+        return reachable[target] != 0;
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">推荐一维逆序版：外层遍历数字、内层从 target 倒着扫到 value，四行代码就把 0/1 背包写完了，空间从二维表降到 target 个 char；而且它把「为什么必须逆序」变成了代码里的一句注释，是这一类题最值得背下来的模板。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>总和为奇数必须先返回 false，否则 target = total/2 会向下取整，你算的其实是「能不能凑出一个小于一半的和」，答案就失去意义了。</li><li>内层写成 for (int j = value; j &lt;= target; ++j) 是最经典的错误：同一个 value 会在本轮被反复使用，[1] 这种单元素数组会直接返回 true。逆序是 0/1 背包和完全背包唯一的分界线。</li><li>dp[0] 必须初始化为 true，否则任何转移都起不来；反过来，dp 其余位置要初始化为 false，不能因为「空集和为 0」就把整行都置真。</li><li>用 vector&lt;bool&gt; 虽然省内存，但它返回的是代理对象，写 reachable[j] |= reachable[j-value] 这类复合赋值时容易遇到编译和性能上的坑；用 vector&lt;char&gt; 更稳也更快。</li><li>内层终止条件写 j &gt;= value 而不是 j &gt;= 0 再判断，下标永远不会变负；同时 value &gt; target 时循环体一次都不执行，天然跳过了不可能被选中的大数。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果要求返回具体分成哪两组，而不只是一个布尔值？（二维表从 canMake[n][target] 往回推，每一步判断是选了还是没选；一维版需要额外记录每个状态是在哪一轮被置真的）</li><li>如果问的是「最接近总和一半的子集和」（不要求恰好相等），怎么改？（仍求全部可达和，最后从 target 往下找第一个可达值，就是 1049 题）</li><li>如果元素允许 0 或者出现负数，做法要改吗？（0 不影响可达性；负数会让 target 的单调性消失，得整体平移或改用集合维护可达和）</li><li>为什么「排序后从大到小尽量取」的贪心是错的？（反例 [6,6,5,5,4,4]，总和 30、目标 15，贪心先拿 6 和 6 就卡死，而 6+5+4 恰好成立；subset sum 本身是 NP 完全问题，贪心没有最优子结构）</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn" href="coin-change.html"><span>← 上一篇</span><b>零钱兑换</b></a><a class="pn pn-next" href="longest-valid-parentheses.html"><span>下一篇 →</span><b>最长有效括号</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

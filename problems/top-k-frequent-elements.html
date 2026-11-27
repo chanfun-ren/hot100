@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>前 K 个高频元素 Top K Frequent Elements · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/heap.html">堆</a>
+  <h1>前 K 个高频元素 <span class="q-num">#347</span></h1>
+  <div class="q-meta"><span class="badge b-medium">中等</span><span class="q-en">Top K Frequent Elements</span></div>
+  <div class="q-tags"><span class="tag">数组</span><span class="tag">哈希表</span><span class="tag">堆</span><span class="tag">桶排序</span></div>
+  <p class="q-brief">给定整数数组 nums 和整数 k，返回其中出现频率最高的 k 个元素，顺序任意。元素值域 -10⁴ 到 10⁴，数组长度 1 到 10⁵，k 不小于 1 且不超过不同元素的个数，题目保证答案唯一。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>这题天然是两步：先用哈希表统计「每个值出现几次」，再从这些 (值, 频次) 里挑出频次最大的 k 个。第一步 O(n) 跑不掉，真正的考点在第二步——挑 Top K 有全排序、大小为 k 的堆、按频次分桶三条路，复杂度分别是 O(n log n)、O(n log k)、O(n)。面试里要能主动说出这条阶梯。</p><p>为什么堆只要 log k？因为「第 k 名之后的东西根本不需要完整排序」：维护一个大小为 k 的小顶堆，堆顶是这批候选里最差的那个，新元素只要比它好就顶掉它。另外这题有个额外福利——频次的上界是 n，于是可以把频次直接当数组下标做桶排序，把 log 也省掉，这是唯一能做到严格线性的一招，也是它区别于「一般 Top K」的地方。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a><a href="#ap3">3</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>哈希计数 + 全排序</h3>
+    </div>
+    <p class="ap-idea">先用哈希表统计频次，再把所有 (值, 频次) 拷进 vector，按频次降序排序，取前 k 个返回。这是最容易一次写对的版本，代价是给全部 m 个不同元素排序 O(m log m)；m 接近 n 时就是 O(n log n)，能过，但白白扔掉了「只要前 k 个」这条信息。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n log n)，空间 O(n)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：哈希计数 + 全排序，时间 O(n log n)，空间 O(n)
+class Solution {
+public:
+    vector&lt;int&gt; topKFrequent(vector&lt;int&gt;&amp; nums, int k) {
+        unordered_map&lt;int, int&gt; freq;
+        for (int value : nums) ++freq[value];
+
+        vector&lt;pair&lt;int, int&gt;&gt; items(freq.begin(), freq.end());   // (值, 频次)
+        sort(items.begin(), items.end(), [](const pair&lt;int, int&gt;&amp; left, const pair&lt;int, int&gt;&amp; right) {
+            return left.second &gt; right.second;                    // 频次从高到低
+        });
+
+        vector&lt;int&gt; result;
+        result.reserve(k);
+        for (int i = 0; i &lt; k; ++i) result.push_back(items[i].first);
+        return result;
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>哈希计数 + 大小为 k 的小顶堆（推荐）</h3>
+    </div>
+    <p class="ap-idea">统计完频次后维护一个大小为 k 的小顶堆：每个候选先入堆，若堆超过 k 就弹出堆顶（当前候选里频次最低的）。堆里始终是「目前最好的 k 个」，每个元素最多进出堆一次，单次代价 O(log k) 而不是 O(log m)；m 远大于 k 时优势明显，而代码只有五六行。这里必须用小顶堆而不是大顶堆——大顶堆会退化成把所有元素排序。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n log k)，空间 O(n)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：哈希计数 + 大小为 k 的小顶堆，时间 O(n log k)，空间 O(n)
+class Solution {
+public:
+    vector&lt;int&gt; topKFrequent(vector&lt;int&gt;&amp; nums, int k) {
+        unordered_map&lt;int, int&gt; freq;
+        for (int value : nums) ++freq[value];
+
+        // 小顶堆里按 (频次, 值) 排，堆顶是当前 k 个候选里频次最低的那个，正好用来淘汰
+        priority_queue&lt;pair&lt;int, int&gt;, vector&lt;pair&lt;int, int&gt;&gt;, greater&lt;pair&lt;int, int&gt;&gt;&gt; heap;
+        for (const auto&amp; entry : freq) {
+            heap.emplace(entry.second, entry.first);
+            if ((int)heap.size() &gt; k) heap.pop();
+        }
+
+        vector&lt;int&gt; result;
+        result.reserve(k);
+        while (!heap.empty()) {
+            result.push_back(heap.top().second);
+            heap.pop();
+        }
+        return result;
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap3">
+    <div class="ap-head">
+      <span class="ap-no">解法 3</span>
+      <h3>哈希计数 + 按频次分桶</h3>
+    </div>
+    <p class="ap-idea">频次最多是 n，于是开 n+1 个桶，把「出现 c 次」的元素放进 buckets[c]；最后让 count 从 n 往 1 倒着扫，边扫边收集，凑够 k 个就停。桶的下标本身就是频次，天生有序，完全绕开了比较排序，是这题唯一的 O(n) 解法；代价是多开一个长度 n+1 的数组，并且强依赖「频次不超过 n」这个题目性质。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(n)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法三：哈希计数 + 按频次分桶，时间 O(n)，空间 O(n)
+class Solution {
+public:
+    vector&lt;int&gt; topKFrequent(vector&lt;int&gt;&amp; nums, int k) {
+        unordered_map&lt;int, int&gt; freq;
+        for (int value : nums) ++freq[value];
+
+        // 频次只可能落在 1..n，用桶数组代替比较排序：buckets[c] 装所有出现 c 次的元素
+        vector&lt;vector&lt;int&gt;&gt; buckets(nums.size() + 1);
+        for (const auto&amp; entry : freq) buckets[entry.second].push_back(entry.first);
+
+        vector&lt;int&gt; result;
+        result.reserve(k);
+        for (int count = (int)nums.size(); count &gt;= 1 &amp;&amp; (int)result.size() &lt; k; --count) {
+            for (int value : buckets[count]) {
+                result.push_back(value);
+                if ((int)result.size() == k) break;
+            }
+        }
+        return result;
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">推荐小顶堆：priority_queue 配合 greater 三行就能写完，O(n log k) 既是面试标准答案，又不依赖「频次不超过 n」这种题目细节；桶排序更快，但适合在被追问「能不能做到线性」时再抛出来当加分项。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>比较器方向别写反：求频次最高的 k 个要用小顶堆（greater），堆顶是频次最低的候选才好淘汰；写成大顶堆并把所有元素都压进去，复杂度就退化回 O(m log m)，和排序没区别。</li><li>堆里存的是 pair&lt;频次, 值&gt;，淘汰依据是频次。如果写成 pair&lt;值, 频次&gt;，greater 会先比较值，弹出的就是数值最小的元素，整个逻辑错得毫无征兆。</li><li>桶数组长度要开 n+1 而不是 n：所有元素都相同时最大频次正好等于 n，开 n 会越界一格。</li><li>元素值域含负数（-10⁴ 到 10⁴），别拿元素值直接当计数数组下标；要么用哈希表，要么把下标整体偏移 10⁴ 之后才允许用数组。</li><li>题目保证答案唯一，所以不需要对同频元素做二次排序，也不需要在最后 sort 结果；多加一次排序会让 O(n log k) 白白变回 O(n log n)。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果数据是流式的（不断 add 新元素，随时查当前 Top K），怎么改？→ 维护「值 → 频次」的哈希表，再加一个按频次排序的有序结构（小顶堆或 set），每次 add 后先更新频次再调整结构。</li><li>如果要求输出按频次降序、频次相同的按数值升序，怎么写？→ 堆里存 pair&lt;频次, -值&gt;，或给 pair 写自定义比较器（对应 692 题「前 K 个高频单词」，同频按字典序）。</li><li>k 接近不同元素个数时还该用堆吗？→ 不该，此时堆几乎没有淘汰动作，直接全排序更简单；堆的优势只在 k 远小于 m 时体现。</li><li>能不能做到 O(1) 额外空间？→ 不能，统计频次本身就要 O(m) 空间；但如果值域很小（比如 0 到 100），可以用固定大小的计数数组替掉哈希表。</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn" href="kth-largest-element-in-an-array.html"><span>← 上一篇</span><b>数组中的第 K 个最大元素</b></a><a class="pn pn-next" href="find-median-from-data-stream.html"><span>下一篇 →</span><b>数据流的中位数</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

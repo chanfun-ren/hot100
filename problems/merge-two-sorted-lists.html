@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>合并两个有序链表 Merge Two Sorted Lists · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/linked-list.html">链表</a>
+  <h1>合并两个有序链表 <span class="q-num">#21</span></h1>
+  <div class="q-meta"><span class="badge b-easy">简单</span><span class="q-en">Merge Two Sorted Lists</span></div>
+  <div class="q-tags"><span class="tag">链表</span><span class="tag">递归</span><span class="tag">双指针</span></div>
+  <p class="q-brief">给定两条升序单链表的头节点 list1 和 list2，把它们合并成一条升序链表并返回新链表头。两条链的节点数各自在 [0, 50] 内，节点值在 −100 到 100 之间，允许重复值；要求结果非递减，并且直接复用原有节点、不额外复制。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>这题本质就是归并排序里的 merge：两个指针各指一条链的头，每次把较小的那个接到结果尾部，接完前进一格。数组归并因为要挪元素，必须额外开 O(m+n) 空间；链表归并只需要改 next 指针，所以能做到 O(1) 额外空间——这是链表结构白送的优势，也是这道题唯一有区分度的地方。</p><p>合并结果的第一个节点来自哪条链是不确定的，这是全题唯一需要特判的位置。用一个栈上的哨兵节点 dummy 把「结果链表还没有节点」和「已经有节点」统一成同一种情况，循环里就只剩「接谁」和「前进」两件事，最后返回 dummy.next。这个去特判手法在链表题里几乎通用，值得当成肌肉记忆。</p><p>两条链都有序，意味着某条链走空之后，另一条剩下的整段已经有序、而且不小于已接上的部分，直接 tail-&gt;next 挂过去就行，不需要逐节点搬运。递归版本质上是把「取较小者」这件事交给调用栈，代码更短，但栈深度等于 m+n，换成长链表就会爆栈。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a><a href="#ap3">3</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>收集节点后排序重连</h3>
+    </div>
+    <p class="ap-idea">完全不管两条链本来有序：把两条链的所有节点指针收进 vector，按 val 排序，再按下标重新串起 next，返回第一个节点。这是最容易想到的「先做出来」版本，能过题，但白白丢掉了输入的有序性，时间退化到 O(N log N)、空间额外 O(N)，面试里写出来基本等于告诉面试官「我没看出这是归并」。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O((m+n)log(m+n))，空间 O(m+n)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：收集所有节点、按值排序后重连，时间 O((m+n)log(m+n))，空间 O(m+n)
+class Solution {
+public:
+    ListNode* mergeTwoLists(ListNode* list1, ListNode* list2) {
+        vector&lt;ListNode*&gt; nodes;
+        for (ListNode* p = list1; p; p = p-&gt;next) nodes.push_back(p);
+        for (ListNode* p = list2; p; p = p-&gt;next) nodes.push_back(p);
+        if (nodes.empty()) return nullptr;
+        sort(nodes.begin(), nodes.end(),
+             [](ListNode* x, ListNode* y) { return x-&gt;val &lt; y-&gt;val; });
+        for (size_t i = 0; i + 1 &lt; nodes.size(); ++i) {
+            nodes[i]-&gt;next = nodes[i + 1];
+        }
+        nodes.back()-&gt;next = nullptr;   // 断掉原链残留的 next，否则可能成环
+        return nodes.front();
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>递归</h3>
+    </div>
+    <p class="ap-idea">把问题拆成「当前较小节点 + 剩余两条链的合并结果」：较小者成为头，它的 next 由「它的 next」和另一条链递归合并得到；任一链为空时直接返回另一条，这就是递归基。代码只有七行，和归并的定义几乎逐字对应；代价是递归深度等于 m+n，本题最多 100 层很安全，但链表一长就会栈溢出。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(m+n)，空间 O(m+n)（递归栈）</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：递归，时间 O(m+n)，空间 O(m+n)（递归栈）
+class Solution {
+public:
+    ListNode* mergeTwoLists(ListNode* list1, ListNode* list2) {
+        if (!list1) return list2;
+        if (!list2) return list1;
+        // 较小者当头部，它的 next 由「它的 next」与另一条链继续合并
+        if (list1-&gt;val &lt;= list2-&gt;val) {
+            list1-&gt;next = mergeTwoLists(list1-&gt;next, list2);
+            return list1;
+        }
+        list2-&gt;next = mergeTwoLists(list1, list2-&gt;next);
+        return list2;
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap3">
+    <div class="ap-head">
+      <span class="ap-no">解法 3</span>
+      <h3>迭代 + 虚拟头节点（推荐）</h3>
+    </div>
+    <p class="ap-idea">栈上放一个 dummy 哨兵挂住结果头，tail 始终指向结果链尾。两条链都非空时把较小的节点直接接到 tail 后面并前进；任一链走空后，把另一条的剩余整段一次性挂到 tail 后面。全程只改 next 指针、不 new 任何节点，额外空间是常数，也不吃递归深度，是这道题的标准写法。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(m+n)，空间 O(1)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法三：迭代 + 虚拟头节点，只改指针，时间 O(m+n)，空间 O(1)
+class Solution {
+public:
+    ListNode* mergeTwoLists(ListNode* list1, ListNode* list2) {
+        ListNode dummy(0);   // 哨兵：省掉「结果链表还没有节点」的首节点特判
+        ListNode* tail = &amp;dummy;
+        while (list1 &amp;&amp; list2) {
+            // 谁小接谁；相等时接 list1，保证合并是稳定的
+            if (list1-&gt;val &lt;= list2-&gt;val) {
+                tail-&gt;next = list1;
+                list1 = list1-&gt;next;
+            } else {
+                tail-&gt;next = list2;
+                list2 = list2-&gt;next;
+            }
+            tail = tail-&gt;next;
+        }
+        tail-&gt;next = list1 ? list1 : list2;   // 剩余整段已有序，直接挂上
+        return dummy.next;
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">迭代 + 虚拟头节点：一个哨兵消掉首节点特判，一行三元表达式接走剩余段，循环体只有「选小的、接上、前进」三步，O(1) 额外空间且不担心栈深，是链表归并最值得背的写法。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>循环结束后忘了接剩余段，结果会直接丢数据；正确写法是一行 tail-&gt;next = list1 ? list1 : list2，不要把剩下的节点再遍历复制一遍，那样既慢又破坏了 O(1) 空间。</li><li>递归版本少写一个递归基（例如只写 if (!list1) return list2）会在两条链同时为空时把空指针返回给调用方并继续解引用；两个 if 缺一不可。</li><li>返回 &amp;dummy 或 dummy 本身是错的：哨兵是栈对象，函数返回后即销毁，只能返回 dummy.next。用 new ListNode 当哨兵则会泄漏，LeetCode 不判但面试会追问。</li><li>比较写成 list1-&gt;val &lt; list2-&gt;val 时相等元素优先取 list2，合并结果不再稳定；本题不校验稳定性，但 148 题排序链表会踩这个坑，统一用 &lt;= 让前一条链优先。</li><li>排序重连的写法里，重连后必须把最后一个节点的 next 置空：它原本可能指向自己链上的后继，不置空会凭空造出一个环，遍历结果时死循环。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果要求合并后相同值只保留一个，循环里要加什么判断？两链都走空后还需不需要补一次去重？</li><li>合并 k 条有序链表（23 题）：两两顺序合并的总复杂度是多少？分治合并和优先队列分别能优化到什么程度？</li><li>如果两条链各有 10⁶ 个节点，递归版会出什么问题？怎么在保持 O(1) 空间的前提下改成迭代？</li><li>148 题「排序链表」怎么复用这段 merge？为什么在链表上做归并排序比快排更自然？</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn pn-next" href="linked-list-cycle.html"><span>下一篇 →</span><b>环形链表</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

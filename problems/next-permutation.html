@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>下一个排列 Next Permutation · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/tricks.html">技巧</a>
+  <h1>下一个排列 <span class="q-num">#31</span></h1>
+  <div class="q-meta"><span class="badge b-medium">中等</span><span class="q-en">Next Permutation</span></div>
+  <div class="q-tags"><span class="tag">数组</span><span class="tag">贪心</span><span class="tag">双指针</span></div>
+  <p class="q-brief">给定整数数组 nums（元素可能重复），把它原地重排成字典序恰好比当前大的下一个排列；若当前已是字典序最大的排列（整体非递增），则重排成字典序最小的排列。要求原地修改，额外空间 O(1)。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>字典序的「下一个」只能动离末尾最近的那一位，因为位置越靠右权值越小，改动它付出的代价越小。于是从右往左找第一个满足 nums[i] &lt; nums[i+1] 的位置 i：它右边整段已经降序，也就是当前能取到的最大后缀，想让整体变大，唯一能抬的就是 i 这一位。</p><p>抬成什么值是有唯一答案的：右侧所有比 nums[i] 大的数里最小的那个。换得更大就会跳过若干个合法排列，换得更小则没有变大。换完之后，右边剩下的数必须排成升序，才能让这个固定的新前缀接上最小的后缀。所以整题的骨架是「找到最小的可提升位，再让后缀最小」。</p><p>第三段话讲清楚为什么最优解不需要排序：i 右侧本来就是降序，降序段里从右往左第一个大于 nums[i] 的元素恰好就是「比它大的最小值」；而一段降序反转一次就变升序。两个操作都是 O(n) 的线性扫描或翻转，于是总时间复杂度从排序版的 O(n log n) 降到 O(n)，空间降到 O(1)。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>两次扫描 + 排序后缀</h3>
+    </div>
+    <p class="ap-idea">从右往左找到第一个升序位置 i 作为要抬高的位（找不到说明整个数组非递增，已经是最大排列）；在 i 右侧扫一遍，挑出「大于 nums[i] 的最小值」与它交换；最后把 i 右侧整段 sort 成升序，让新前缀后面接上最小后缀。这个写法只依赖「右侧存在更大的数」，完全不依赖右侧已经降序，所以正确性一眼可见，代价是多付一次排序的 log。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n log n)，空间 O(log n)（std::sort 的递归栈）</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：找分界点 + 交换 + 排序后缀，时间 O(n log n)，空间 O(log n)
+class Solution {
+public:
+    void nextPermutation(vector&lt;int&gt;&amp; nums) {
+        int n = (int)nums.size();
+        // 分界点 i：右侧已经取到最大排列，想让整体变大只能抬这一位
+        int i = n - 2;
+        while (i &gt;= 0 &amp;&amp; nums[i] &gt;= nums[i + 1]) {
+            --i;
+        }
+        if (i &gt;= 0) {
+            // 抬成「比 nums[i] 大的最小值」，抬多了会跳过合法的下一个排列
+            int smallest = i + 1;
+            for (int k = i + 1; k &lt; n; ++k) {
+                if (nums[k] &gt; nums[i] &amp;&amp; nums[k] &lt; nums[smallest]) {
+                    smallest = k;
+                }
+            }
+            swap(nums[i], nums[smallest]);
+        }
+        // 后缀排成升序，新前缀才接得上最小后缀；i 为 -1 时即整段重排回最小排列
+        sort(nums.begin() + i + 1, nums.end());
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>找分界点 + 交换 + 反转（推荐）</h3>
+    </div>
+    <p class="ap-idea">同样从右往左找到第一个 nums[i] &lt; nums[i+1] 的 i；由于 i 右边整段降序，从右往左第一个满足 nums[j] &gt; nums[i] 的 j 就是「比 nums[i] 大的最小值」，交换之后右侧仍然保持降序，把它整体 reverse 一次就得到升序。全过程只有两个反向扫描加一次交换、一次反转，O(n) 时间 O(1) 空间，边界（i 不存在时反转整段）也能自然统一到一个表达式里。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(1)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：找分界点 + 交换 + 反转后缀（推荐），时间 O(n)，空间 O(1)
+class Solution {
+public:
+    void nextPermutation(vector&lt;int&gt;&amp; nums) {
+        int n = (int)nums.size();
+        // i 右侧整体降序，已是当前能取到的最大后缀，故 nums[i] 是唯一能抬的一位
+        int i = n - 2;
+        while (i &gt;= 0 &amp;&amp; nums[i] &gt;= nums[i + 1]) {
+            --i;
+        }
+        if (i &gt;= 0) {
+            // 降序后缀中从右往左第一个大于 nums[i] 的元素，恰好是「最小的更大值」
+            int j = n - 1;
+            while (nums[j] &lt;= nums[i]) {
+                --j;
+            }
+            swap(nums[i], nums[j]);
+        }
+        // 交换后后缀仍降序，反转一次即升序，得到新前缀下的最小后缀
+        reverse(nums.begin() + i + 1, nums.end());
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">推荐「找分界点 + 交换 + 反转」：它把「右侧降序」这个既有性质用满，省掉了排序，代码只剩两个 while 加 swap/reverse，短到可以在面试纸上默写，而且 i = -1 的边界靠 begin() + (i + 1) 自动兜住。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>分界点的比较必须写 nums[i] &gt;= nums[i + 1] 才继续左移，不能写 &gt;：后缀是「非递增」而非「严格递减」，带重复值时只有跳过相等邻居才能停在真正的分界点上，否则会在两个相等的数之间停下，第二阶段交换的是两个相同的值，排列根本没变。</li><li>第二阶段在降序后缀里找交换对象必须从右往左扫：从右往左第一个大于 nums[i] 的才是最小的更大值。以 [1,3,5,4,2] 为例，分界点是 3，正确交换对象是 4（得到 [1,4,2,3,5]）；若从左往右取第一个更大值 5，就会跳到 [1,5,2,3,4]，跳过了一堆合法排列。</li><li>i 减到 -1（整体非递增，例如 [3,2,1]）时不能直接 return，要把整个数组反转回最小排列；写成 reverse(nums.begin() + i + 1, ...) 时 i = -1 恰好等价于从 begin() 开始，不需要额外分支，这也是推荐解优雅的地方。</li><li>数组只有一个元素或全部相同时，循环一步都不进，最终只做一次区间长度为 1 或全等的反转，结果应当仍是原数组，写完要拿 [1]、[1,1,1] 各跑一遍确认没有越界。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果要求「上一个排列」（字典序前一个），代码要怎么改？把两处比较方向全部反过来：先找 nums[i] &gt; nums[i+1]，再在右侧从右往左找第一个小于 nums[i] 的数，交换后同样反转后缀。</li><li>标准库 std::next_permutation 返回 bool 表示「还有没有下一个排列」，这个返回值在你的实现里怎么补？先记住 i &lt; 0 这个事实，做完重排后返回 i &gt;= 0 即可。</li><li>如果要求输出第 k 个排列（第 60 题），思路和本题差在哪？本题是「原地找最近的后继」，只能靠局部交换；而按序号定位要逐位用阶乘数制算出这一位该放第几小的数，不去枚举中间过程。</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn" href="majority-element.html"><span>← 上一篇</span><b>多数元素</b></a><a class="pn pn-next" href="sort-colors.html"><span>下一篇 →</span><b>颜色分类</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

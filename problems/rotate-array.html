@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>轮转数组 Rotate Array · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/array.html">普通数组</a>
+  <h1>轮转数组 <span class="q-num">#189</span></h1>
+  <div class="q-meta"><span class="badge b-medium">中等</span><span class="q-en">Rotate Array</span></div>
+  <div class="q-tags"><span class="tag">数组</span><span class="tag">双指针</span><span class="tag">数学</span></div>
+  <p class="q-brief">给定长度 1 到 10⁵ 的整数数组 nums 和非负整数 k（k 可能远大于 n），把数组整体向右轮转 k 步，要求原地修改 nums，函数返回 void。例如 [1,2,3,4,5,6,7], k = 3 变成 [5,6,7,1,2,3,4]。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>第一步永远是 k %= n：轮转 n 步等于原地不动，而 k 允许远大于 n（n = 1、k = 10⁵ 时白转十万次），不做取模等于给自己埋一个 TLE。取模之后问题才变成「把末尾 k 个元素搬到开头、其余元素整体后移」，并且有 0 ≤ k &lt; n。</p><p>「整体搬移」的真正难点是不能覆盖还没搬走的数据。三种破局方式恰好对应三种解法：拿额外数组当缓冲（用空间换无脑）、用环状接力在目标位置直接落子（一个变量当缓冲）、用三次反转把「搬移」换成「就地翻面」（零额外空间且代码最短）。先想清楚「会被谁覆盖」，再选工具，而不是一上来就背三次反转。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a><a href="#ap3">3</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>辅助数组按映射写入</h3>
+    </div>
+    <p class="ap-idea">开一个和 nums 等长的数组 rotated，把 nums[i] 直接写到 rotated[(i + k) % n]。下标映射一步到位，完全不存在覆盖问题，代价是需要 O(n) 额外空间。面试里先说出这一版作为保底，再补一句「我可以用原地算法把空间降到 O(1)」，节奏最稳。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(n)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：辅助数组按目标下标写入，时间 O(n)，空间 O(n)
+class Solution {
+public:
+    void rotate(vector&lt;int&gt;&amp; nums, int k) {
+        int n = (int)nums.size();
+        k %= n;                              // 轮转 n 步等于没动
+        vector&lt;int&gt; rotated(n);
+        for (int i = 0; i &lt; n; ++i) {
+            rotated[(i + k) % n] = nums[i];  // 每个元素一步搬到最终位置
+        }
+        nums = rotated;                      // 题目要求原地改 nums，必须写回
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>环状接力（原地替换）</h3>
+    </div>
+    <p class="ap-idea">从某个位置出发，把手里拿着的数放到它的目标位置 (i + k) % n，同时把那个位置上原来的数接过来继续往下传，像接力一样。因为 gcd(n, k) 个环互不相交，绕回起点时这个环就走完了，外层再换一个没走过的起点，直到总共搬满 n 次为止。全程只用一个临时变量。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(1)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：环状接力，每个位置直接落到终点，时间 O(n)，空间 O(1)
+class Solution {
+public:
+    void rotate(vector&lt;int&gt;&amp; nums, int k) {
+        int n = (int)nums.size();
+        k %= n;
+        int moved = 0;                       // 一共只有 n 个位置要填，数满就停
+        for (int start = 0; moved &lt; n; ++start) {
+            int current = start;
+            int carried = nums[start];       // 手里拿着的这个数还没放到正确位置
+            do {
+                int target = (current + k) % n;
+                swap(carried, nums[target]); // 放下手里的，把原主接过来继续传
+                current = target;
+                ++moved;
+            } while (current != start);      // 回到起点说明这个环走完
+        }
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap3">
+    <div class="ap-head">
+      <span class="ap-no">解法 3</span>
+      <h3>三次反转（推荐）</h3>
+    </div>
+    <p class="ap-idea">先整体反转，再反转前 k 个，最后反转后 n−k 个。整体反转之后，原来的末尾 k 个元素已经跑到最前面，只是内部顺序被倒过来了；对它单独再翻一次正好把顺序摆正，剩下的 n−k 个同理。三次 reverse 一共扫描 2n 个元素，全部是原地交换，没有额外空间。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(1)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法三：三次反转，时间 O(n)，空间 O(1)
+class Solution {
+public:
+    void rotate(vector&lt;int&gt;&amp; nums, int k) {
+        int n = (int)nums.size();
+        k %= n;
+        reverse(nums.begin(), nums.end());               // 整体倒过来
+        reverse(nums.begin(), nums.begin() + k);         // 前 k 个（即原来的末尾 k 个）再倒一次，摆正顺序
+        reverse(nums.begin() + k, nums.end());           // 剩下 n-k 个同理
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">三次反转：三行 reverse，边界只剩 k %= n 一处，不用推导环的个数，也不会写错循环退出条件。std::reverse 一行顶一个手写双指针循环，面试时可以边写边讲「整体倒一次、两段各倒一次」的图像，讲完代码也就写完了。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>不先取模：三次反转版里 begin() + k 会在 k &gt; n 时直接越过 end()，是未定义行为；辅助数组和环状接力版虽然 (i + k) % n 数学上仍然正确，但 k = n 时会白搬一整轮。开头统一 k %= n，三种写法都省心。</li><li>环状接力的循环必须是「先搬一次再判断是否回到起点」（do-while 语义）：写成 while (current != start) 会一次都不执行；而退出条件也只能是回到起点，不能写成搬了 n 次就停。</li><li>三次反转的边界要配套：整体翻转后跑到最前面的是原来的末尾 k 个，所以第二次 reverse 的右边界是 begin + k。写成 begin + n - k 时，[1,2,3], k = 1 会算出 [2,3,1]，而正确答案是 [3,1,2]。</li><li>辅助数组版最后必须把结果写回 nums（nums = rotated 或 swap），只算出 rotated 就 return 是这道题最常见的「本地过、提交 WA」。</li><li>环形接力里必须用 swap 或者「先暂存 nums[target] 再赋值」：直接写 nums[target] = carried 会把原本待在那儿被接力的元素冲掉，那个元素就再也传不下去了。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>std::rotate(nums.begin(), nums.begin() + n - k, nums.end()) 一行就能完成轮转，你知道它的内部实现吗？（本质就是环状接力，标准库用 gcd 分段搬移）</li><li>为什么环状接力的环个数恰好是 gcd(n, k)？k 与 n 互质时会怎样？（只有一个环，一次遍历走完）</li><li>如果是链表而不是数组（LeetCode 61 旋转链表），思路怎么迁移？（先求长度、把尾接到头、再在 n − k % n 处断开）</li><li>如果要在同一个数组上做 m 次轮转，每次给一个 k，怎么快速回答？（总位移就是所有 k 之和再对 n 取模，最后只轮转一次）</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn" href="merge-intervals.html"><span>← 上一篇</span><b>合并区间</b></a><a class="pn pn-next" href="product-of-array-except-self.html"><span>下一篇 →</span><b>除自身以外数组的乘积</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

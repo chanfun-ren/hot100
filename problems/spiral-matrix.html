@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>螺旋矩阵 Spiral Matrix · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/matrix.html">矩阵</a>
+  <h1>螺旋矩阵 <span class="q-num">#54</span></h1>
+  <div class="q-meta"><span class="badge b-medium">中等</span><span class="q-en">Spiral Matrix</span></div>
+  <div class="q-tags"><span class="tag">矩阵</span><span class="tag">模拟</span></div>
+  <p class="q-brief">给定 m×n 的矩阵 matrix（1 ≤ m, n ≤ 10），按顺时针螺旋顺序返回矩阵中的所有元素。每个元素恰好被访问一次，注意最后可能只剩一行或一列。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>螺旋遍历的难点不在「怎么走」，而在「什么时候停」。把矩阵看成一层层剥开的环，维护 top、bottom、left、right 四条边界，每走完一条边就收缩一条，问题立刻退化成四次方向固定的直线遍历。</p><p>剩下最后一行或最后一列时，如果不加保护，第三、第四条边会把已经输出过的元素再走一遍。所以要么在只剩一行或一列时提前结束这一层，要么给后两条边加上 top &lt; bottom &amp;&amp; left &lt; right 的前置条件；两种写法只需选一种，但一定不能都漏。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>方向数组 + 访问标记</h3>
+    </div>
+    <p class="ap-idea">开一个同样大小的 visited 矩阵，从 (0,0) 出发，按右、下、左、上的顺序尝试前进；一旦下一步越界或已经访问过，就右转 90 度，然后沿新方向走一步。总共走 m×n 步，每步最多转一次向。这个写法不需要推导边界，理解成本最低，但要多开 O(mn) 空间，适合作为「先把思路说清楚」的版本。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(mn)，空间 O(mn)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：方向数组 + 访问标记，时间 O(mn)，空间 O(mn)
+class Solution {
+public:
+    vector&lt;int&gt; spiralOrder(vector&lt;vector&lt;int&gt;&gt;&amp; matrix) {
+        vector&lt;int&gt; ans;
+        int m = (int)matrix.size();
+        if (m == 0) return ans;
+        int n = (int)matrix[0].size();
+        vector&lt;vector&lt;bool&gt;&gt; visited(m, vector&lt;bool&gt;(n, false));
+        const int dir[4][2] = {{0, 1}, {1, 0}, {0, -1}, {-1, 0}};  // 右、下、左、上
+        int row = 0, col = 0, d = 0;
+        for (int step = 0; step &lt; m * n; ++step) {
+            ans.push_back(matrix[row][col]);
+            visited[row][col] = true;
+            int nextRow = row + dir[d][0], nextCol = col + dir[d][1];
+            if (nextRow &lt; 0 || nextRow &gt;= m || nextCol &lt; 0 || nextCol &gt;= n ||
+                visited[nextRow][nextCol]) {
+                d = (d + 1) % 4;                     // 前方不通就右转
+                nextRow = row + dir[d][0];
+                nextCol = col + dir[d][1];
+            }
+            row = nextRow;
+            col = nextCol;
+        }
+        return ans;
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>四条边界收缩（推荐）</h3>
+    </div>
+    <p class="ap-idea">用 top、bottom、left、right 维护当前还没遍历的矩形范围：先从左到右走 top 行，再从上到下走 right 列，然后从右到左走 bottom 行、从下到上走 left 列，每走完一条边就把对应边界内缩一格。后两条边要加 top &lt; bottom &amp;&amp; left &lt; right 的保护，避免单行或单列时重复输出。除返回数组外只用了四个整数。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(mn)，空间 O(1)（不计返回数组）</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：四条边界收缩，时间 O(mn)，空间 O(1)（不计返回数组）
+class Solution {
+public:
+    vector&lt;int&gt; spiralOrder(vector&lt;vector&lt;int&gt;&gt;&amp; matrix) {
+        vector&lt;int&gt; ans;
+        if (matrix.empty() || matrix[0].empty()) return ans;
+        int top = 0, bottom = (int)matrix.size() - 1;
+        int left = 0, right = (int)matrix[0].size() - 1;
+        while (top &lt;= bottom &amp;&amp; left &lt;= right) {
+            for (int j = left; j &lt;= right; ++j) ans.push_back(matrix[top][j]);
+            for (int i = top + 1; i &lt;= bottom; ++i) ans.push_back(matrix[i][right]);
+            // 只剩一行或一列时，后两条边会把已经走过的格子再走一遍
+            if (top &lt; bottom &amp;&amp; left &lt; right) {
+                for (int j = right - 1; j &gt;= left; --j) ans.push_back(matrix[bottom][j]);
+                for (int i = bottom - 1; i &gt; top; --i) ans.push_back(matrix[i][left]);
+            }
+            ++top;
+            --bottom;
+            ++left;
+            --right;
+        }
+        return ans;
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">推荐四边界收缩：不需要 visited 空间，循环体就是四条边的直线遍历，收缩规则和「剥洋葱」的直觉完全对应；把这两条保护条件记牢，单行、单列、1×1 都能自然覆盖，是面试里最容易一次写对的版本。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>只剩一行或一列时若不加 top &lt; bottom &amp;&amp; left &lt; right 判断，后两条边会把已经输出过的格子反向再输出一遍，答案长度直接超过 m×n。</li><li>每轮结束四条边界都要更新（++top、--bottom、++left、--right），漏掉任何一条都会死循环或者越界访问。</li><li>空矩阵要在一开始就返回空数组，matrix[0] 在 matrix 为空时是未定义行为；即使题目保证 m、n ≥ 1，加一行判空也不亏。</li><li>方向数组模拟里顺序必须是「先判断下一步是否合法，再转向，再移动」，写成「先移动再判断」会让最后一步直接访问越界下标。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果要求按逆时针螺旋输出，代码要改哪里？可以先把矩阵转置，再按顺时针走，得到的序列恰好是原矩阵的逆时针螺旋；也可以保留四边界框架，把四条边改成「左列向下、底行向右、右列向上、顶行向左」，收缩逻辑完全不变。</li><li>如果输入不是矩形而是每行长度不同的锯齿数组，螺旋顺序还有定义吗？需要先约定空位怎么处理，通常补成矩形再走，或者改成按对角线遍历；面试官问这个是想看你会不会先澄清题面。</li><li>如果要求生成 n×n 的螺旋矩阵（LeetCode 59），边界法怎么改？把 push_back 换成按当前计数写入 matrix[top][j] 等四个位置，四条边填完计数递增，框架一模一样。</li><li>m=1 或 n=1 时你的代码实际走了哪几条边？m=1 时只走第一条边，后三条被保护条件挡住；n=1 时走第一条边和第二条边，第三、四条被挡住，所以答案是完整的一列，不会重复。</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn" href="rotate-image.html"><span>← 上一篇</span><b>旋转图像</b></a><a class="pn pn-next" href="set-matrix-zeroes.html"><span>下一篇 →</span><b>矩阵置零</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

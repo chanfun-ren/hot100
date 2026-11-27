@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>路径总和 III Path Sum III · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/binary-tree.html">二叉树</a>
+  <h1>路径总和 III <span class="q-num">#437</span></h1>
+  <div class="q-meta"><span class="badge b-medium">中等</span><span class="q-en">Path Sum III</span></div>
+  <div class="q-tags"><span class="tag">二叉树</span><span class="tag">前缀和</span><span class="tag">哈希表</span><span class="tag">深度优先搜索</span></div>
+  <p class="q-brief">给定二叉树根节点 root 和整数 targetSum，统计所有「只沿父到子方向、节点连续」且节点值之和等于 targetSum 的路径条数。路径的起点和终点可以是任意节点，节点值可以为负，节点数不超过 1000，节点值绝对值可达 10⁹。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>「任意起点、任意终点、只往下走」这三个限制决定了不能简单自顶向下累加：以每个节点为起点各做一次向下求和是 O(n²)。但如果把一段路径和看成「两个根到节点前缀和之差」，问题立刻从「枚举区间」变成「查找有多少个历史前缀满足等式」，也就变成了哈希表的活——这跟两数之和是同一个思想的换皮。</p><p>这个前缀和哈希表是「当前这条根到节点的路径」专用的：进入一棵子树时把前缀加进去，离开时必须原样减掉，否则左子树的前缀会被右子树误认成同一条路径上的点，答案凭空变大。还要预先放入空前缀和 0 的计数 1，用来表示「路径正好从根开始」这种情况。</p><p>为什么不排序、不双指针、不剪枝？因为节点值可以是负数，路径和不再单调，累加超过 targetSum 之后继续往下走完全可能再减回来，所有分支都必须老实走完。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>枚举每个节点作为起点向下累加</h3>
+    </div>
+    <p class="ap-idea">外层递归枚举路径的起点：以 root 为起点的路径条数、起点在左子树的条数、起点在右子树的条数，三者相加。内层从起点出发向下累加，每到一个节点就看当前的 remain 是否被减到 0，是就记一条。因为值可能为负，不能在和变小或变大时提前收手，最坏（链状树）每条起点都要走 O(n) 步，总时间 O(n²)。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n²) 最坏（链状树），平衡树上约为 O(n log n)；空间 O(h)，h 为树高</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：枚举每个节点作为起点，向下累加路径和
+class Solution {
+public:
+    int pathSum(TreeNode* root, int targetSum) {
+        if (root == nullptr) return 0;
+        return countFrom(root, targetSum)      // 起点是 root
+             + pathSum(root-&gt;left, targetSum)  // 起点在左子树
+             + pathSum(root-&gt;right, targetSum);// 起点在右子树
+    }
+
+private:
+    // 只许往下走：从 node 出发、和为 remain 的路径条数
+    int countFrom(TreeNode* node, long long remain) {
+        if (node == nullptr) return 0;
+        remain -= node-&gt;val;
+        int hit = (remain == 0) ? 1 : 0;   // 停在当前节点正好凑满
+        return hit + countFrom(node-&gt;left, remain) + countFrom(node-&gt;right, remain);
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>根前缀和 + 哈希表（推荐）</h3>
+    </div>
+    <p class="ap-idea">一次 DFS，维护从根走到当前节点的路径和 prefix，同时用哈希表记录「当前这条路径上各个前缀和出现的次数」。走到 node 时先查表里 prefix - targetSum 出现了几次：每出现一次，就说明从那个前缀之后的节点到 node 的这一段和正好等于 targetSum，把这几次都累加进答案。查完再把当前 prefix 计入表，然后递归左右孩子，回溯前把 prefix 的计数减 1。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)（每个节点只进出哈希表各一次），空间 O(h)（哈希表最多存一条路径上的前缀，加上递归栈）</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：根前缀和 + 哈希表，一次 DFS 数完所有路径
+class Solution {
+public:
+    int pathSum(TreeNode* root, int targetSum) {
+        unordered_map&lt;long long, int&gt; prefixCount;
+        prefixCount[0] = 1;   // 空前缀，让「从根开始」的路径也能被数到
+        return walk(root, 0, targetSum, prefixCount);
+    }
+
+private:
+    int walk(TreeNode* node, long long prefix, int target,
+             unordered_map&lt;long long, int&gt;&amp; prefixCount) {
+        if (node == nullptr) return 0;
+        prefix += node-&gt;val;
+        int total = 0;
+        // 先查再存：之前出现过 prefix - target，说明那之后到这里的这段和等于 target
+        auto it = prefixCount.find(prefix - target);
+        if (it != prefixCount.end()) total = it-&gt;second;
+        ++prefixCount[prefix];
+        total += walk(node-&gt;left, prefix, target, prefixCount);
+        total += walk(node-&gt;right, prefix, target, prefixCount);
+        --prefixCount[prefix];   // 离开这棵子树，它的前缀不能再影响别的分支
+        return total;
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">推荐根前缀和 + 哈希表：它把「枚举所有起点」压成了「一次遍历顺便查表」，和两数之和是同一个套路，代码十来行而且没有花哨的边界分支；只要死死记住「进入时加、离开时减」这条回溯纪律，就不会把不同分支的前缀混在一起。这也是这题在面试里唯一值得默写的版本。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>哈希表必须回溯：递归返回前要把当前前缀的计数减 1。漏掉这一句，左子树的前缀会被右子树当成仍在路径上，答案系统性偏大。</li><li>必须预先放入空前缀和 0 的计数 1，否则「路径从根节点开始」（前缀和恰好等于 targetSum）这一类永远数不到。</li><li>节点值绝对值可达 10⁹、树深可达 10³，前缀和会到 10¹² 量级，超出 int；前缀和变量和哈希表的键都必须用 long long，用 int 会静默溢出。</li><li>必须先查表再插入当前前缀。顺序反了，targetSum 为 0 时每个节点都会把自己算成一条合法路径的起点，答案多出 n。</li><li>不能因为节点值有负数就去用滑动窗口或提前 return：路径和不再单调，任何剪枝都会漏解。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果要求路径必须从根节点开始（也就是 112 路径总和），代码能简化成什么样？还需要哈希表吗？</li><li>如果允许路径在树中拐弯（不限制只往下走），该怎么改？</li><li>如果要求返回所有合法路径本身而不只是条数，前缀和还够用吗？要额外记什么？</li><li>哈希表在这个规模下怎么防被构造数据卡成 O(n) 单链？C++ 里有什么常用手段？</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn" href="lowest-common-ancestor-of-a-binary-tree.html"><span>← 上一篇</span><b>二叉树的最近公共祖先</b></a><a class="pn pn-next" href="binary-tree-maximum-path-sum.html"><span>下一篇 →</span><b>二叉树中的最大路径和</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

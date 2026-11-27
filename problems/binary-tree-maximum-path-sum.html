@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>二叉树中的最大路径和 Binary Tree Maximum Path Sum · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/binary-tree.html">二叉树</a>
+  <h1>二叉树中的最大路径和 <span class="q-num">#124</span></h1>
+  <div class="q-meta"><span class="badge b-hard">困难</span><span class="q-en">Binary Tree Maximum Path Sum</span></div>
+  <div class="q-tags"><span class="tag">二叉树</span><span class="tag">递归</span><span class="tag">动态规划</span></div>
+  <p class="q-brief">路径是二叉树中任意一段相邻节点构成的序列，每个节点最多用一次，路径至少包含一个节点。求所有路径中节点值之和的最大值。节点数在 [1, 3×10⁴] 之间，节点值可正可负，所以答案可能是一个负数。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>路径的「最高点」视角是这道题的钥匙：任何一条路径都有唯一的最高节点，从它往下分成左右两条支路（也可以只走一边）。于是答案就是对每个节点求「左边最大向下和 + 自己 + 右边最大向下和」的最大值，问题从枚举所有路径变成每个节点只算一次。</p><p>向上返回和向下利用的要求不同：作为最高点时左右两支可以都要；但要把值交给父节点时只能选一支，因为路径不能分叉。这个区别决定了递归返回值的含义——只返回单边最大和，节点处的最优答案记在全局变量里。</p><p>负数分支要果断丢掉：某一边的向下和是负数时，走它只会让路径变小，max(0, …) 直接砍掉。这同时解决了全负数树的边界——答案至少是最大的那个单节点值，前提是全局答案用根节点的值初始化而不是 0。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a><a href="#ap3">3</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>枚举最高点 + 重复 DFS</h3>
+    </div>
+    <p class="ap-idea">对每个节点都当作路径的最高点，用一个辅助函数求出它左右子树「向下走」的最大和，拼起来更新答案。辅助函数每次都会重走一遍子树，总工作量等于所有子树大小之和：链状树退化到 O(n²)，平衡树约 O(n log n)。思路最直观，适合先讲清「路径等于最高点加左右两支」再优化。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n²) 最坏（平衡树 O(n log n)），空间 O(h)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：枚举每个节点作为路径最高点，时间 O(n²) 最坏，空间 O(h)
+class Solution {
+public:
+    int maxPathSum(TreeNode* root) {
+        int best = root-&gt;val;
+        stack&lt;TreeNode*&gt; pending;
+        pending.push(root);
+        while (!pending.empty()) {
+            TreeNode* node = pending.top();
+            pending.pop();
+            int left = max(0, maxDown(node-&gt;left));    // 负数分支不如不走
+            int right = max(0, maxDown(node-&gt;right));
+            best = max(best, node-&gt;val + left + right);  // 以 node 为最高点拐弯
+            if (node-&gt;left) pending.push(node-&gt;left);
+            if (node-&gt;right) pending.push(node-&gt;right);
+        }
+        return best;
+    }
+private:
+    // 以 node 为起点、只向一侧走能拿到的最大和
+    int maxDown(TreeNode* node) {
+        if (!node) return 0;
+        return node-&gt;val + max(0, max(maxDown(node-&gt;left), maxDown(node-&gt;right)));
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>后序递归（推荐）</h3>
+    </div>
+    <p class="ap-idea">递归函数返回「以当前节点为起点向下的最大单边和」，同时在后序位置用 left + node-&gt;val + right 更新全局答案。每个节点只被访问一次，边递归边把答案算出来；负数分支用 max(0, …) 砍掉，O(n) 时间、O(h) 递归栈。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(h)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：后序递归，返回单边最大向下和，时间 O(n)，空间 O(h)
+class Solution {
+public:
+    int maxPathSum(TreeNode* root) {
+        best = root-&gt;val;                              // 不能初始化为 0：全负数树会给出错误答案
+        maxDown(root);
+        return best;
+    }
+private:
+    int best;
+    // 返回以 node 为起点、只向一侧走的最大和；负数由调用方决定要不要
+    int maxDown(TreeNode* node) {
+        if (!node) return 0;
+        int left = max(0, maxDown(node-&gt;left));        // 负数分支不如不走
+        int right = max(0, maxDown(node-&gt;right));
+        best = max(best, node-&gt;val + left + right);    // 在 node 处拐弯的路径
+        return node-&gt;val + max(left, right);           // 交给父节点时只能选一侧
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap3">
+    <div class="ap-head">
+      <span class="ap-no">解法 3</span>
+      <h3>显式栈后序</h3>
+    </div>
+    <p class="ap-idea">用栈模拟后序：第一次弹出节点时把它重新压回并标记，再压入两个孩子；第二次弹出时两个孩子都已算完，从哈希表里取出它们的单边和，更新答案并算出自己的单边和。O(n) 时间、O(n) 空间，完全不吃递归栈，适合树深逼近栈上限的输入。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(n)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法三：显式栈后序 + 哈希表存单边和，时间 O(n)，空间 O(n)
+class Solution {
+public:
+    int maxPathSum(TreeNode* root) {
+        unordered_map&lt;TreeNode*, int&gt; down;            // 节点 -&gt; 向下的最大单边和
+        int best = root-&gt;val;
+        stack&lt;pair&lt;TreeNode*, bool&gt;&gt; pending;          // second 为 true 表示两个孩子都算完了
+        pending.push({root, false});
+        while (!pending.empty()) {
+            TreeNode* node = pending.top().first;
+            bool childrenReady = pending.top().second;
+            pending.pop();
+            if (!node) continue;
+            if (!childrenReady) {
+                pending.push({node, true});            // 先占住自己的后序位置
+                pending.push({node-&gt;left, false});
+                pending.push({node-&gt;right, false});
+                continue;
+            }
+            int left = node-&gt;left ? max(0, down[node-&gt;left]) : 0;
+            int right = node-&gt;right ? max(0, down[node-&gt;right]) : 0;
+            best = max(best, node-&gt;val + left + right);
+            down[node] = node-&gt;val + max(left, right);
+        }
+        return best;
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">后序递归：一个返回单边最大向下和的函数，加一行全局答案更新，就把「最高点分叉」表达完了；代码不到十行，负数边界全被 max(0, …) 收掉，是这道 Hard 里性价比最高、也最该背下来的写法。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>递归函数返回的必须是「单边」最大和，不能直接返回 left + node-&gt;val + right：父节点拿到一条已经分叉的路径，会算出非法的大答案。</li><li>答案不能初始化成 0：全负数树（如 [-3]）的正确答案是 -3 而不是 0；用 root-&gt;val 初始化，或在遍历中第一次更新时赋值。</li><li>maxPathSum 里必须重新给成员变量 best 赋初值，LeetCode 会复用同一个 Solution 对象连续跑多组用例，残留值会让第二组直接错。</li><li>空子树的向下和定义为 0 只是为了加法方便，不代表允许空路径；路径至少一个节点，这一点由「每个节点都会用自己更新一次答案」保证。</li><li>暴力版别声称自己是 O(n)：它对每个节点都重走整棵子树，复杂度分析必须写成 O(n²) 最坏，与实现一致。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果要求返回路径本身而不是和，怎么改？（递归返回单边和的同时记录该分支的起点，更新答案时把左右两段拼起来；空间变成 O(n)）</li><li>如果节点值全是负数，答案是什么？（最大单节点值，代码不需要特判，因为 max(0, …) 会把所有分支砍掉）</li><li>如果要求路径必须从根节点开始，怎么变？（只需要单边向下和的最大值，不再有分叉，退化成一条 DFS，O(n)）</li><li>如果树退化成 3×10⁴ 个节点的链，递归版会怎样？（栈深等于节点数，处在默认栈上限的危险区间；面试里主动给出显式栈版本就是回应这个追问）</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn" href="path-sum-iii.html"><span>← 上一篇</span><b>路径总和 III</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>跳跃游戏 Jump Game · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/greedy.html">贪心算法</a>
+  <h1>跳跃游戏 <span class="q-num">#55</span></h1>
+  <div class="q-meta"><span class="badge b-medium">中等</span><span class="q-en">Jump Game</span></div>
+  <div class="q-tags"><span class="tag">数组</span><span class="tag">贪心</span><span class="tag">动态规划</span></div>
+  <p class="q-brief">给定非负整数数组 nums，你从下标 0 出发，nums[i] 表示从 i 最多能向前跳几步（允许少跳）。判断能否到达最后一个下标。1 ≤ n ≤ 10⁴，元素非负。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>题眼是「可达性」而不是「跳几次」：既然从 i 可以落到 i+1 到 i+nums[i] 之间的任意一个下标，那么只要 i 可达，它右边紧挨着的一整段下标就全都可达。也就是说可达集合始终是一条从 0 出发、向右延伸且中间没有空洞的连续区间，用「最远摸到哪」一个数字就能完整描述。</p><p>贪心成立的关键是它不会漏解：扫描到 i 时设最远可达为 furthest，若 i ≤ furthest，则从 0 一定存在一条落到 i 的路径（furthest 由某个可达位置 j 延伸得到，而 j 到 furthest 之间每一步都可达）；于是 i+nums[i] 也算合法。反之 i &gt; furthest 说明 i 及其右侧全部与起点断开，可以立即判失败。</p><p>换个方向想同样成立：从右往左维护「最后一个能到终点的位置」last，只要 i+nums[i] ≥ last，i 就能一步跨进 last 右侧那条已验证可行的路径，于是把 last 收缩到 i。两种写法利用的是同一个结构——可达性只向右单向传递，因而是单调的。</p><p>注意本题与 45 题（最少步数）的问法不同：这里只需要知道「能不能」，一个最远值就够；45 题必须区分「跳了几次才覆盖到哪」，贪心里就得多加一层层边界。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a><a href="#ap3">3</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>动态规划标记可达性</h3>
+    </div>
+    <p class="ap-idea">开一个 bool 数组 reachable，reachable[0]=true，然后按下标从小到大扫描：每遇到一个可达位置 i，就把 i+1 到 i+nums[i] 全部标成可达。因为边只向右，i 递增时 reachable[i] 不会再被后面的位置改写，已是最终结果，最后看 reachable[n-1]。最坏情况每个位置都能覆盖到终点（如元素全为 n-1），标记总量约 n²/2，所以时间 O(n²)，空间 O(n)。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n²)，空间 O(n)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：动态规划标记可达性，时间 O(n²)，空间 O(n)
+class Solution {
+public:
+    bool canJump(vector&lt;int&gt;&amp; nums) {
+        int n = (int)nums.size();
+        vector&lt;char&gt; reachable(n, false);
+        reachable[0] = true;
+        // 边只向右，所以按 i 递增扫描时 reachable[i] 已经是最终结果
+        for (int i = 0; i &lt; n; ++i) {
+            if (!reachable[i]) continue;
+            for (int step = 1; step &lt;= nums[i] &amp;&amp; i + step &lt; n; ++step) {
+                reachable[i + step] = true;
+            }
+        }
+        return reachable[n - 1];
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>从后往前倒推最后可跳点</h3>
+    </div>
+    <p class="ap-idea">不记录整张表，只维护 last 表示「目前验证过、能走到终点的最左位置」，初值为 n-1。从 n-2 往前扫：若 i+nums[i] ≥ last，说明从 i 一步就能踏进 last 右侧那条已验证可行的路径，于是把 last 收缩到 i。扫完时 last 是否为 0，就是 0 号位置能否到终点的答案。每个下标只判断一次，时间 O(n)，空间 O(1)。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(1)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：从后往前倒推「最后一个能到终点的位置」，时间 O(n)，空间 O(1)
+class Solution {
+public:
+    bool canJump(vector&lt;int&gt;&amp; nums) {
+        int last = (int)nums.size() - 1;   // last 及右侧都已被验证可达终点
+        for (int i = last - 1; i &gt;= 0; --i) {
+            // 从 i 一步就能跨到 last，而 last 能到终点，所以 i 也能
+            if (i + nums[i] &gt;= last) last = i;
+        }
+        return last == 0;
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap3">
+    <div class="ap-head">
+      <span class="ap-no">解法 3</span>
+      <h3>维护最远可达下标（推荐）</h3>
+    </div>
+    <p class="ap-idea">从左往右扫，furthest 记录已确认可达的位置能延伸到的最远下标，每步做 furthest = max(furthest, i+nums[i])。一旦某个 i 出现 i &gt; furthest，说明从 0 出发的覆盖区间在这里断掉了，右侧更远的位置永远不可能被覆盖，直接返回 false；能把整个数组扫完就返回 true。每个元素只做一次比较、一次取 max，时间 O(n)，只用两个变量，空间 O(1)。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(1)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法三：维护最远可达下标，时间 O(n)，空间 O(1)
+class Solution {
+public:
+    bool canJump(vector&lt;int&gt;&amp; nums) {
+        int furthest = 0;                    // 已确认可达的下标里，能跳到的最远处
+        for (int i = 0; i &lt; (int)nums.size(); ++i) {
+            if (i &gt; furthest) return false;  // i 断了，它右边只会更远，全部不可达
+            furthest = max(furthest, i + nums[i]);
+        }
+        return true;
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">推荐「维护最远可达下标」这一版：一个变量、一个循环、一行越界判断就结束，条件 i &gt; furthest 直接对应「可达区间不能断」这个不变量，面试时可以边写边讲清楚贪心为什么对。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>把 nums[i] 当成「必须跳这么多步」，于是只检查 i+nums[i] 这一个落点，会漏掉中途停下的情况；题目给的是「最多跳 nums[i] 步」。</li><li>失败判断写成 i &gt;= furthest 会误杀站在最远点上的合法情形，正确的是 i &gt; furthest，差一个等号 [0] 这类用例就会挂。</li><li>从后往前倒推时 last 的初值必须是 n-1、循环从 n-2 开始；若从 n-1 起循环，last 会被无条件更新，答案恒为真。</li><li>i + nums[i] 在本题数据范围内（n ≤ 10⁴、nums[i] ≤ 10⁵）不会溢出 int，但若放宽到 nums[i] 可达 INT_MAX，就必须用 long long，或者先与 n-1 取 min 再比较。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果要输出一条具体的跳跃路径而不是只回答能不能，最远点这个贪心还够用吗？</li><li>如果每步必须恰好跳 nums[i] 步（不能少跳），问题会退化成什么结构？</li><li>数组中间出现 0 就一定会卡住吗？能举一个含 0 却仍然可以到终点的例子吗？</li><li>把这道题的贪心直接搬去解 45 题（求最少步数）会错在哪里？</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn" href="jump-game-ii.html"><span>← 上一篇</span><b>跳跃游戏 II</b></a><a class="pn pn-next" href="partition-labels.html"><span>下一篇 →</span><b>划分字母区间</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

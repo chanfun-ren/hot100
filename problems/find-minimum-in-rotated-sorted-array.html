@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>寻找旋转排序数组中的最小值 Find Minimum in Rotated Sorted Array · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/binary-search.html">二分查找</a>
+  <h1>寻找旋转排序数组中的最小值 <span class="q-num">#153</span></h1>
+  <div class="q-meta"><span class="badge b-medium">中等</span><span class="q-en">Find Minimum in Rotated Sorted Array</span></div>
+  <div class="q-tags"><span class="tag">数组</span><span class="tag">二分查找</span></div>
+  <p class="q-brief">一个长度为 n、元素互不相同的升序数组在某个下标处被旋转了若干次（例如 [0,1,2,4,5,6,7] 旋转后可能是 [4,5,6,7,0,1,2]），要求返回其中的最小元素，并且必须写出 O(log n) 的算法。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>旋转之后的数组由两段升序拼成，最小值恰好是第二段的第一个元素，也就是数组里唯一一个「比前一个元素小」的位置。问题于是变成：怎么在 O(log n) 时间内找到这个跌落点。</p><p>二分时把 nums[mid] 和右端点 nums[hi] 比较，比和 nums[lo] 比较可靠得多：nums[mid] &gt; nums[hi] 说明 mid 还没越过跌落点、仍处在第一段，最小值一定在 mid 右侧，令 lo = mid + 1；否则 mid 已经在第二段，最小值不晚于 mid，令 hi = mid。</p><p>为什么更新的是 hi = mid 而不是 mid - 1：nums[mid] 自己可能就是那个最小值，不能把它排除掉。循环结束时 lo == hi，两者都指向最小值，返回 nums[lo] 即可。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>线性扫描</h3>
+    </div>
+    <p class="ap-idea">维护一个当前最小值，遍历一遍数组，遇到更小的就更新。完全不用考虑旋转结构，n 到 5000 时也就几千次比较，正确性毫无风险。缺陷是把题面白送的「有序 + O(log n)」全部浪费掉了，面试官下一句必然是「能不能更快」，所以它只适合作为铺垫先说出来。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(1)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：线性扫描取最小值，时间 O(n)，空间 O(1)
+class Solution {
+public:
+    int findMin(vector&lt;int&gt;&amp; nums) {
+        int best = nums[0];
+        for (int value : nums) {
+            best = min(best, value);
+        }
+        return best;
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>与右端点比较的二分（推荐）</h3>
+    </div>
+    <p class="ap-idea">在闭区间 [lo, hi] 上二分。每次取 mid 并比较 nums[mid] 与 nums[hi]：前者大，说明 mid 落在旋转前的第一段，跌落点在 mid 右侧，直接 lo = mid + 1；前者小，说明 mid 已经在第二段，最小值不晚于 mid，令 hi = mid。区间每次折半，收缩到单点时就是最小值所在下标。整个判断只用一个不等式，不需要先检测数组到底有没有被旋转。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(log n)，空间 O(1)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：二分收缩区间，时间 O(log n)，空间 O(1)
+class Solution {
+public:
+    int findMin(vector&lt;int&gt;&amp; nums) {
+        int lo = 0, hi = (int)nums.size() - 1;
+        while (lo &lt; hi) {                            // 区间缩到只剩一个元素即答案
+            int mid = lo + (hi - lo) / 2;
+            if (nums[mid] &gt; nums[hi]) lo = mid + 1;  // mid 还在第一段，最小值在右侧
+            else hi = mid;                           // mid 已在第二段，nums[mid] 可能是答案
+        }
+        return nums[lo];
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">推荐解法二：五行二分，靠「和右端点比」把「最小值在左还是在右」压缩成一个不等式判断，既不需要额外空间，也不需要特判「未旋转」这种情况——数组本来就是升序时，它会把区间一路收缩到最左端。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>循环条件必须是 lo &lt; hi。写成 lo &lt;= hi 时，区间只剩一个元素还会再算一次 mid，可能把 hi 更新成 mid - 1 造成 lo &gt; hi，返回时越界。</li><li>不要拿 nums[mid] 和 nums[lo] 比较：nums[mid] &gt; nums[lo] 在「数组没旋转」和「已旋转且 mid 在第一段」两种情况下都成立，方向判断不出来。右端点是唯一能区分这两种情况的一端。</li><li>更新右边界写 hi = mid，不能写 hi = mid - 1，否则 nums[mid] 本身是最小值时会被跳过；这也是「lo &lt; hi 配 hi = mid」这套写法的配套要求。</li><li>数组可能一次都没旋转（整体升序），也可能旋转了 n 次正好回到原样；上面的写法两种情况都会返回 nums[0]，不必额外特判，写了反而多一个分支。</li><li>如果允许重复元素（LeetCode 154），nums[mid] == nums[hi] 时判断不出方向，只能 hi-- 逐个排除，最坏退化到 O(n)。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果数组允许重复元素（LeetCode 154），相等时怎么处理？为什么复杂度会从 O(log n) 退化到 O(n)？</li><li>如果要求返回最小值的下标而不是值，代码需要改吗？（不需要，循环结束时 lo 就是下标）</li><li>如果数组旋转了但只能顺序访问、不支持随机访问（比如输入是流），还能不能做到对数级？</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn" href="search-a-2d-matrix.html"><span>← 上一篇</span><b>搜索二维矩阵</b></a><a class="pn pn-next" href="median-of-two-sorted-arrays.html"><span>下一篇 →</span><b>寻找两个正序数组的中位数</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

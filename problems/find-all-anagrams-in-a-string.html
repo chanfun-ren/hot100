@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>找到字符串中所有字母异位词 Find All Anagrams in a String · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/sliding-window.html">滑动窗口</a>
+  <h1>找到字符串中所有字母异位词 <span class="q-num">#438</span></h1>
+  <div class="q-meta"><span class="badge b-medium">中等</span><span class="q-en">Find All Anagrams in a String</span></div>
+  <div class="q-tags"><span class="tag">字符串</span><span class="tag">滑动窗口</span><span class="tag">哈希表</span></div>
+  <p class="q-brief">给定字符串 s 和非空字符串 p，找出 s 中所有是 p 的字母异位词的子串，返回这些子串的起始下标（升序）。字母异位词要求字符种类与出现次数完全相同、顺序可以不同；s 和 p 只含小写英文字母，长度不超过 3×10⁴。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>异位词只关心字符计数，不关心顺序，所以候选子串的长度被 p 钉死为 m = p.size()。所有候选就是 s 上长度为 m 的一组定长窗口，问题变成「哪些窗口的字符计数表与 p 相同」，既不需要排序也不需要 KMP。</p><p>滑动窗口的收益来自复用：相邻两个窗口只差一个字符出、一个字符入，重建整张计数表要 O(m)，滚动更新只要 O(1)。把「每个起点重新统计」改成「滑动时改两个格子」，总代价就从 O(n·m) 降到 O(26·n)，而 26 是常数，等价于线性。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>逐起点重建计数表</h3>
+    </div>
+    <p class="ap-idea">枚举每个可能的起点 left，截取 s[left, left+m) 重新统计 26 个字母的出现次数，与 p 的计数表逐格比较，相等就记录 left。思路直白，但每个窗口都要重新扫 m 个字符；当 n = 3×10⁴、m ≈ n/2 时约有 4.5×10⁸ 次操作，实测会超时，只适合作为对拍或开场铺垫。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O((n-m+1)·m)，最坏 O(n²)；空间 O(1)（两张 26 大小的计数表）</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：枚举每个起点重建计数表，时间 O((n-m+1)·m)，空间 O(1)
+class Solution {
+public:
+    vector&lt;int&gt; findAnagrams(string s, string p) {
+        int n = (int)s.size(), m = (int)p.size();
+        vector&lt;int&gt; need(26, 0);
+        for (char c : p) ++need[c - &#x27;a&#x27;];
+        vector&lt;int&gt; res;
+        for (int left = 0; left + m &lt;= n; ++left) {
+            vector&lt;int&gt; window(26, 0);
+            for (int i = left; i &lt; left + m; ++i) {
+                ++window[s[i] - &#x27;a&#x27;];
+            }
+            if (window == need) res.push_back(left);
+        }
+        return res;
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>定长滑动窗口 + 计数数组（推荐）</h3>
+    </div>
+    <p class="ap-idea">先分别用 p 和 s 的前 m 个字符建好 need、window 两张计数表；之后每步右移窗口，只把新进入的字符计数加一、离开的字符计数减一，再比较两张表是否相等。字母表只有 26 个字符，每次比较是常数；C++ 里 vector 的 == 直接完成整表比较，比手写循环更不容易漏字符。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(26·(n-m+1))，即 O(n)（字母表是常数 26）；空间 O(1)（两张 26 大小的计数表）</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：定长滑动窗口，进出各改一格，时间 O(26n)，空间 O(1)
+class Solution {
+public:
+    vector&lt;int&gt; findAnagrams(string s, string p) {
+        int n = (int)s.size(), m = (int)p.size();
+        if (n &lt; m) return {};
+        vector&lt;int&gt; need(26, 0), window(26, 0);
+        for (char c : p) ++need[c - &#x27;a&#x27;];
+        for (int i = 0; i &lt; m; ++i) ++window[s[i] - &#x27;a&#x27;];
+        vector&lt;int&gt; res;
+        if (window == need) res.push_back(0);
+        for (int right = m; right &lt; n; ++right) {
+            ++window[s[right] - &#x27;a&#x27;];          // 右边进一个
+            --window[s[right - m] - &#x27;a&#x27;];      // 左边出一个，窗口长度恒为 m
+            if (window == need) res.push_back(right - m + 1);
+        }
+        return res;
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">定长滑动窗口 + 计数数组是这道题的标准解：vector 的 == 完成整表比较，进一个、出一个只有两行，26 的规模让 O(26n) 与 O(n) 没有实质差别，面试时最稳也最好背。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>n &lt; m 时要直接返回空数组，否则用 s 的前 m 个字符初始化窗口会越界。</li><li>窗口右移必须同时做「加新字符」和「减旧字符」两件事，只加不减会让计数表不断膨胀，后面所有判断都失真。</li><li>比较两张表时用 vector 的 == 或逐格循环都可以，但不要只比较 26 格中的一部分，也不要漏掉 p 中出现次数为 0 的字母。</li><li>不要在判断相等时用「窗口中不同字符数」之类的间接指标，异位词要求每个字母的次数都精确相等，差一个次数就不成立。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果字符集不是 26 个小写字母（比如混入大写和数字），这套写法要怎么改？</li><li>如何把每次 O(26) 的整表比较降成 O(1)？提示：维护 diff 表示计数不匹配的字符种数，滑动时只更新进、出两个字符的匹配状态。</li><li>如果要求返回所有异位词子串的内容而不是起始下标，返回前需要做什么？</li><li>如果 p 的长度远大于 s，能否在 O(n) 内直接判定无解？</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn" href="longest-substring-without-repeating-characters.html"><span>← 上一篇</span><b>无重复字符的最长子串</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

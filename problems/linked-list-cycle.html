@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>环形链表 Linked List Cycle · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/linked-list.html">链表</a>
+  <h1>环形链表 <span class="q-num">#141</span></h1>
+  <div class="q-meta"><span class="badge b-easy">简单</span><span class="q-en">Linked List Cycle</span></div>
+  <div class="q-tags"><span class="tag">链表</span><span class="tag">双指针</span><span class="tag">哈希表</span></div>
+  <p class="q-brief">给定单链表头节点 head，判断链表中是否存在环：某个节点的 next 指回了它自己或它之前出现过的节点。测试数据用 pos 表示尾节点连到的下标，但 pos 只用于构造数据，函数签名里根本没有它。节点数在 [0, 10⁴] 内，进阶要求只花 O(1) 额外空间。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>这题最容易被读错的一点是 pos：真正的函数只有 head 一个参数，「环在哪里」这个信息是拿不到的，只能靠遍历时自己发现「怎么又回到了走过的节点」。判断重复的依据必须是节点地址，而不是节点值——链表里出现一堆相同的值再正常不过，比值会把无环链表判成有环。</p><p>顺着「怎么知道回来过」往下想：最直接的办法是把走过的节点地址记进哈希集合，重复出现即有环，代价是 O(n) 空间。想省掉这份空间，就得找一个不需要记忆的判据——有环意味着遍历永远停不下来，无环意味着指针迟早变成空。于是让两个速度不同的指针同时跑：有环时快指针会绕着圈逼近慢指针，无环时快指针先撞上链尾的空指针。</p><p>快慢指针的相遇不是巧合：进入环之后两者的相对速度是每轮一步，慢指针不可能被快指针跳过，所以最多绕环一圈就会被追上，总步数是 O(n)。这个「相对速度」的论证在 142 题求入口时还要再用一次，现在就把图画清楚比背代码划算。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>哈希集合</h3>
+    </div>
+    <p class="ap-idea">遍历链表，把每个节点的地址塞进 unordered_set；某个节点插入失败就说明之前来过，直接返回 true，一直走到空指针则返回 false。思路零门槛，也不需要任何代数推导，是面试里最稳的兜底；代价是 O(n) 额外空间，节点多时哈希查找的常数和缓存不友好也会显现出来。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(n)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：哈希集合记录走过的节点，时间 O(n)，空间 O(n)
+class Solution {
+public:
+    bool hasCycle(ListNode *head) {
+        unordered_set&lt;ListNode*&gt; visited;
+        for (ListNode* node = head; node; node = node-&gt;next) {
+            // insert 返回 false，说明这个地址之前已经来过，必然成环
+            if (!visited.insert(node).second) return true;
+        }
+        return false;
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>快慢指针（Floyd 判圈，推荐）</h3>
+    </div>
+    <p class="ap-idea">slow 每轮一步、fast 每轮两步。无环时 fast 一定先走到链尾的空指针，循环结束后返回 false；有环时 fast 进入环后不断逼近 slow，两者最终在环内某点重合，此时返回 true。循环条件写成 fast 与 fast-&gt;next 同时非空，把空链表、单节点无环这两个边界一起覆盖，循环里不需要任何额外判断。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(1)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：快慢指针（Floyd 判圈），时间 O(n)，空间 O(1)
+class Solution {
+public:
+    bool hasCycle(ListNode *head) {
+        ListNode* slow = head;
+        ListNode* fast = head;
+        // 先确认 fast 与 fast-&gt;next 都非空，才能安全地走两步
+        while (fast &amp;&amp; fast-&gt;next) {
+            slow = slow-&gt;next;          // 每轮一步
+            fast = fast-&gt;next-&gt;next;    // 每轮两步
+            if (slow == fast) return true;   // 环内相对速度为 1，必定追上
+        }
+        return false;
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">快慢指针：八行代码、零额外空间，无环时靠 fast 撞空自然退出、有环时靠指针相等自然返回，两个方向都不需要特判，是这道题唯一值得背下来的版本。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>把 slow == fast 的比较写在移动之前：两个指针初始都指向 head，会立刻误判为有环；必须先各走一步再比较。反过来，如果循环体里先移动 fast 再移动 slow，也要注意两者步长不同带来的错位。</li><li>fast = fast-&gt;next-&gt;next 之前必须确认 fast 与 fast-&gt;next 都非空，否则在偶数长度的无环链上会在最后一个节点解引用空指针，LeetCode 报的是 Runtime Error 而不是答案错误，很容易看错方向。</li><li>用节点值或值集合来判断重复：值重复的链表极多，[1,1,1] 这种无环输入会被判成有环。判据只能是节点地址（ListNode*）。</li><li>试图从 pos 推断环的位置：pos 不会传进函数，它只是构造测试数据的辅助信息，代码里拿不到，只能靠遍历去发现环。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果要求返回环的入口节点（142 题），相遇之后该怎么继续走？提示：设 head 到入口距离 a、相遇点到入口距离 c，证明 a = c + 整数倍环长。</li><li>怎样在 O(1) 空间里顺便求出环的长度？（相遇后让一个指针不动，另一个绕一圈回到相遇点，走的步数就是环长）</li><li>如果节点数上界变成 10⁹，或者数据是流式到达的，哈希集合方案会遇到什么问题？空间和缓存分别怎么权衡？</li><li>如果允许修改链表结构，有没有不用额外空间的判环写法？改完结构要不要恢复？（工程里通常不允许，因为链表可能被多处共享）</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn" href="merge-two-sorted-lists.html"><span>← 上一篇</span><b>合并两个有序链表</b></a><a class="pn pn-next" href="intersection-of-two-linked-lists.html"><span>下一篇 →</span><b>相交链表</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

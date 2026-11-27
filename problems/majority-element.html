@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>多数元素 Majority Element · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/tricks.html">技巧</a>
+  <h1>多数元素 <span class="q-num">#169</span></h1>
+  <div class="q-meta"><span class="badge b-easy">简单</span><span class="q-en">Majority Element</span></div>
+  <div class="q-tags"><span class="tag">数组</span><span class="tag">哈希表</span><span class="tag">摩尔投票</span></div>
+  <p class="q-brief">给定长度 1 到 5×10⁴ 的整数数组 nums，返回出现次数严格大于 ⌊n/2⌋ 的多数元素。题目保证多数元素一定存在，所以不必处理无解的情况；元素值在 int 范围内，可以重复，且整个数组可能全为同一个数。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>题眼是「严格大于一半」这个量词，而不是「求众数」。超过一半意味着它的数量比所有其他元素的总和还多，于是可以想象把所有元素两两配对、不同的配对互删：因为多数元素的数量占绝对优势，无论怎么删，最后活下来的只能是它。这个「配对互删」的图像一步就推出了摩尔投票，而不是靠背结论。</p><p>另一个值得自己推一遍的角度：排序之后下标 n/2 的位置必然被多数元素占据。原因是它出现了 ⌊n/2⌋+1 次以上，任何一段长度为 ⌊n/2⌋+1 的连续区间都无法避开它，而 [0, n/2] 恰好就是这么长的一段。这个证明只有两行，但结论只是「正确」，它仍然要花 O(n log n) 排序——面试里可以主动说「我先说一个能过的，再优化成 O(n)/O(1)」。</p><p>注意题目给的是「保证存在」这个强条件。摩尔投票的候选人在「不存在多数元素」的输入上会返回一个错误的答案而不报错，所以一旦面试官把条件松掉，必须补一次回扫计数来验证——这也是最常见的追问方向。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a><a href="#ap3">3</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>排序后取中位数</h3>
+    </div>
+    <p class="ap-idea">把数组排序，直接返回下标 n/2 的元素。正确性来自「多数元素的出现次数超过一半」：它必然覆盖数组的中间位置，所以中位数只能是它。代码只有两行，是最短的正确解，但代价是 O(n log n) 的时间，而且会原地修改输入数组，面试官通常会接着问「能不能不排序」。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n log n)，空间 O(log n)（std::sort 的递归栈）</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：排序后取中位数，时间 O(n log n)，空间 O(log n)
+class Solution {
+public:
+    int majorityElement(vector&lt;int&gt;&amp; nums) {
+        sort(nums.begin(), nums.end());
+        // 出现次数 &gt; n/2 的元素必然覆盖下标 n/2 这个位置
+        return nums[nums.size() / 2];
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>哈希表计数</h3>
+    </div>
+    <p class="ap-idea">用一个哈希表统计每个值出现的次数，边统计边判断当前值的计数是否已经严格大于 n/2，一旦突破就立刻返回，不需要把整个数组跑完。这是最符合直觉的做法，时间降到 O(n)，代价是 O(n) 的额外空间；而且它不依赖「多数元素一定存在」的保证，题目条件松掉也照样正确。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(n)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：哈希表计数，时间 O(n)，空间 O(n)
+class Solution {
+public:
+    int majorityElement(vector&lt;int&gt;&amp; nums) {
+        unordered_map&lt;int, int&gt; freq;
+        int half = (int)nums.size() / 2;
+        for (int value : nums) {
+            if (++freq[value] &gt; half) {     // 计数突破半数线就可以提前返回
+                return value;
+            }
+        }
+        return -1;                          // 题目保证有解，这行不会被执行
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap3">
+    <div class="ap-head">
+      <span class="ap-no">解法 3</span>
+      <h3>摩尔投票（推荐）</h3>
+    </div>
+    <p class="ap-idea">维护一个候选人 candidate 和一个票数 votes，初始票数为 0。遍历数组：票数为 0 时把当前元素设为候选人；然后当前元素等于候选人就加一票，不等就减一票。含义是「不同元素两两抵消」，因为多数元素的数量超过其余所有元素之和，抵消到最后剩下的候选人必然是它。全程只用了两个变量，且只扫描一遍。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(1)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法三：摩尔投票（Boyer-Moore），时间 O(n)，空间 O(1)
+class Solution {
+public:
+    int majorityElement(vector&lt;int&gt;&amp; nums) {
+        int candidate = nums[0];
+        int votes = 0;
+        for (int value : nums) {
+            if (votes == 0) {
+                candidate = value;          // 之前的候选被抵消光了，换人
+            }
+            votes += (value == candidate) ? 1 : -1;
+        }
+        return candidate;                   // 保证存在多数元素，无需二次验证
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">摩尔投票：O(n) 时间、O(1) 空间，代码只有六行且没有嵌套分支。它比哈希表省掉一整个容器，比排序省掉 log n 的时间，而且「不同元素两两抵消」这句话本身就能当作正确性证明讲给面试官听，是这道题最有辨识度的答案。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>换人的判断必须在加减票之前，而且不能塞进 else 分支里：正确顺序是先 if (votes == 0) candidate = value，再用（可能已经换过的）候选人去加减票。如果写成「不相同就先减票、减到 0 才换人」，刚归零那一轮会先对旧候选人做一次减法把票数压到 −1，从此每轮都走不到换人分支，[2,2,1,1,1,2,2] 会返回 1 而不是真正的多数元素 2。</li><li>哈希表版的判定必须写成 ++freq[value] &gt; half 这种「严格大于」：写成 &gt;= 会在某个普通元素刚好攒到 ⌊n/2⌋ 票时就提前返回，[1,1,1,2,2,2,2] 会在第三个 1 处返回 1，而正确答案是 2。</li><li>排序取中这版依赖「多数元素一定存在」：如果题目改成可能不存在，nums[n/2] 只是一个候选值，必须再扫描一遍统计它的真实次数并判断是否大于 n/2，否则 [1,2,3] 会返回 2 这个并不占多数的元素。</li><li>排序会原地修改输入数组。面试官如果说「入参不允许被修改」，这一版就要先拷贝一份（多 O(n) 空间），或者直接改用哈希表/投票——投票完全只读，是这里最安全的选择。</li><li>n = 1 的边界：数组只有一个元素时它就是多数元素。投票版初始 candidate 取 nums[0]、votes 取 0，第一轮就会因 votes == 0 把 candidate 重新赋成 nums[0]，结果正确；但如果你把 votes 初始化成 1 再跳过首元素，就要额外处理空循环的情况。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果题目去掉「保证存在多数元素」这一条，怎么在 O(n) 时间、O(1) 空间内判定？（投票拿到候选后回扫一遍真实计数，多于 n/2 才返回，仍然 O(n)/O(1)）</li><li>如果要找出所有出现次数严格大于 ⌊n/3⌋ 的元素，投票怎么推广？（候选数推广到 k−1 个，阈值 n/k；n/3 时最多两个候选，抵消逻辑变成「与任一候选相同则加票，否则全体减票，票数为 0 则顶替」）</li><li>为什么摩尔投票对「严格大于一半」成立、对「大于等于一半」不成立？（[1,2] 上两个元素各占一半，抵消后票数归零，候选人是谁都对，谈不上唯一）</li><li>如果数据是流式到达、内存放不下整个数组，还能求多数元素吗？（能，投票天然是流式算法，只需要 candidate 和 votes 两个变量）</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn" href="single-number.html"><span>← 上一篇</span><b>只出现一次的数字</b></a><a class="pn pn-next" href="next-permutation.html"><span>下一篇 →</span><b>下一个排列</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>棋盘去掉两角能否用多米诺铺满 · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link is-active" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../puzzles.html">面试智力题</a>
+  <h1>棋盘去掉两角能否用多米诺铺满</h1>
+  <div class="q-meta"><span class="badge b-medium">中等</span><span class="q-en">构造与数论</span></div>
+  <div class="prose q-question"><p>一块标准 8×8 国际象棋棋盘共 64 个格子，按行与列交替染成黑白，并约定左上角 (1,1) 是黑格。现在沿格线剪掉沿对角线相对的两个角格，也就是左上角与右下角，棋盘剩下 62 个格子。</p><p>问：能否用 31 块 1×2 的多米诺骨牌恰好铺满剩下的 62 格？每块骨牌必须横放或竖放，覆盖两个有公共边的格子；骨牌之间不能重叠，不能伸出棋盘边界，也不能把格子切开。</p><p>请给出「能」时的完整铺法，或给出「不能」的证明。只回答「面积是偶数、62 能被 2 整除」不算证明。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">这题在考什么</h2>
+  <div class="prose"><p>这道题考的是不变量：合法的铺法有天文数字种，逐个枚举不现实，正确做法是找出一个在任意合法铺法下都保持不变的量，让「存在铺法」蕴含一个必然成立的等式，再去检验这个等式是否成立。</p><p>第一反应通常是数面积：剩下 62 格，每块骨牌盖 2 格，31 块正好；很多人到这里就下结论「能」。这正是题目埋的陷阱——面积相等只是必要条件，不是充分条件；而且 62 是偶数，面积论证在这里根本起不到任何筛选作用，必须换一个更强的量。</p><p>怎么找到那个量：棋盘本身是黑白相间的，而一块横放或竖放的 1×2 骨牌，覆盖的两个格子共享一条边，在棋盘上必然一黑一白。于是「黑白格各被覆盖多少」在任意铺法下都是固定的，这就是天然的守恒量。</p><p>把守恒量算出来就结束了：原棋盘 32 黑 32 白，剪掉的两个角格同色，剩下 30 黑 32 白；而 31 块骨牌无论怎么摆都各盖 31 个黑格与 31 个白格，数目对不上。注意结论可以加强：剪掉任意两个同色格都不行，剪掉一黑一白才可能，后者需要构造，思路见答案。</p></div>
+</section>
+
+<details class="answer">
+  <summary>展开答案</summary>
+  <div class="prose"><p>结论：不能铺满，31 块骨牌不可能覆盖剩下的 62 格。</p><p>证明（面试可照此讲）：给格子编号 (r,c)，r 与 c 都从 1 到 8，规定 r+c 为偶数是黑格。左上角 (1,1) 的 r+c=2，右下角 (8,8) 的 r+c=16，都是偶数，所以这两格同色，都是黑格；剪掉后黑格 30 个、白格 32 个。任意一块 1×2 骨牌覆盖的两个格子共享一条边，坐标差只能是 (1,0) 或 (0,1)，因此 r+c 一奇一偶，必为一黑一白。于是任意铺法用 31 块骨牌必然覆盖 31 个黑格与 31 个白格，而棋盘只剩 30 个黑格，矛盾，故不存在铺法。</p><p>反向结论也要会：若剪掉的是异色的两格（例如 (1,1) 与 (1,8)），染色不再构成障碍，而且确实铺得出来。取更简单的例子，剪掉 (1,1) 与 (1,2)：第 1 行剩下 (1,3) 到 (1,8) 共 6 格，横铺 3 块；第 2 到第 8 行每行 8 格，各横铺 4 块，合计 3+7×4=31 块。一般情形可用哈密顿环：8×8 棋盘上存在一条经过全部 64 格、每步走相邻格并回到起点的环，剪掉一黑一白后环被切成两段长度均为偶数的路径，沿环相邻两格依次放骨牌即可，这正是 Gomory 定理的构造思路。</p><p>本题没有「步数」，判定代价是 O(1)：只需数两种颜色的格子数是否相等。把它推广到 m×n 棋盘，判据是：mn-2 为偶数且被剪掉的两格异色时可铺（若 mn 为奇数则剩余格数是奇数，直接不可能）；同色则一定不行，异色则一定行。</p></div>
+</details>
+
+<section class="block">
+  <h2 class="h2">可迁移的思维</h2>
+  <ul class="bullet"><li>面积、数量这类必要条件只能用来否定「总格数为奇数」的情况；当必要条件被满足时，要立刻升级去找不变量。</li><li>看到棋盘先想染色，看到 1×2 骨牌先想「它必盖一黑一白」，这两个观察是配套的，缺一不可。</li><li>反证法要落到具体数字上：31 块牌必须盖 31 黑 31 白，棋盘只有 30 黑，这才是硬矛盾，而不是「黑白数量不一样所以不行」这种含糊说法。</li><li>记住加强版：挖掉一黑一白必可铺（哈密顿环构造），面试官换一种挖法时你能立刻接住。</li></ul>
+  <h2 class="h2">变体</h2><ul class="bullet"><li>若把 1×2 骨牌换成 1×3 骨牌，8×8 棋盘剪掉一格后能否铺满？先用 (r+c) mod 3 的三色染色：三种颜色分别有 22、21、21 格，因此必须剪掉属于「22 格那种颜色」的格子，否则连数量都对不上。</li><li>若棋盘改为一般的 m×n，剪掉两格后什么时候能铺满？判据是 mn-2 为偶数且两格异色，同色必不可铺，这一条对任意矩形都成立。</li><li>如果把「剪掉两角」改成「剪掉任意两格」，一共有多少种剪法能铺满？能铺的必须异色，而 8×8 有 32 黑 32 白，由 Gomory 定理每种异色搭配都能铺，所以恰好 32×32=1024 种。</li></ul>
+</section>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

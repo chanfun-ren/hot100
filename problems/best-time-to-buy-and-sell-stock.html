@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>买卖股票的最佳时机 Best Time to Buy and Sell Stock · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/greedy.html">贪心算法</a>
+  <h1>买卖股票的最佳时机 <span class="q-num">#121</span></h1>
+  <div class="q-meta"><span class="badge b-easy">简单</span><span class="q-en">Best Time to Buy and Sell Stock</span></div>
+  <div class="q-tags"><span class="tag">数组</span><span class="tag">贪心</span><span class="tag">动态规划</span></div>
+  <p class="q-brief">给定数组 prices，prices[i] 是某支股票第 i 天的价格。你至多完成一笔交易：先选一天买入，再选它之后的某一天卖出，返回能拿到的最大利润；如果任何买卖都亏，返回 0。天数 1 到 10⁵，价格 0 到 10⁴。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>题眼是「卖点一旦定下，买点就该选它前面最便宜的那天」。于是完全不用枚举所有买卖对：从左往右扫一遍，随时记住「到目前为止见过的最低买价」，就能在 O(1) 时间里算出「今天卖出能赚多少」。凡是答案由一对先后关系（前一个决定成本、后一个决定收入）的题，几乎都能用一个前缀极值把 O(n²) 压成 O(n)。</p><p>换个视角它还是一道「最大子段和」：把价格序列差分成每天的涨跌 diff[i] = prices[i] - prices[i-1]，第 i 天买、第 j 天卖赚的钱恰好等于 diff[i+1] 到 diff[j] 的和，问题立刻变成「求 diff 的最大子段和」。两种写法等价，但面试讲「维护历史最低价」更省解释成本，而 Kadane 视角能顺便解释清「为什么区间里夹着一段下跌时不能硬拼」。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a><a href="#ap3">3</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>枚举所有买卖日对</h3>
+    </div>
+    <p class="ap-idea">两层循环枚举买入日 buy 与卖出日 sell &gt; buy，用 prices[sell] - prices[buy] 不断更新最大利润，最后与 0 取大保证不亏时返回 0。这是最贴题面的写法、也不容易写错，但 n = 10⁵ 时约有 5×10⁹ 次比较，必然超时；它的价值是帮你先确认「答案一定来自某一对合法的 (买, 卖)」这个结构。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n²)，空间 O(1)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：暴力枚举买入日与卖出日，时间 O(n²)，空间 O(1)
+class Solution {
+public:
+    int maxProfit(vector&lt;int&gt;&amp; prices) {
+        int best = 0;
+        int n = (int)prices.size();
+        for (int buy = 0; buy &lt; n; ++buy) {
+            for (int sell = buy + 1; sell &lt; n; ++sell) {
+                best = max(best, prices[sell] - prices[buy]);
+            }
+        }
+        return best;
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>价格差分上的最大子段和（Kadane）</h3>
+    </div>
+    <p class="ap-idea">把「第 i 天买、第 j 天卖」的利润看成区间和：prices[j] - prices[i] 等于 diff[i+1] 一直加到 diff[j]。于是原题等价于在差分序列上求最大子段和，用 Kadane 一遍扫描：以今天结尾的最优利润是 max(今天涨跌, 之前攒的利润 + 今天涨跌)，也就是「之前的持仓如果已经亏了，不如从今天重新起算买点」。时间 O(n)、空间 O(1)，而且不用真的把差分数组存下来。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(1)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：价格差分上的最大子段和（Kadane），时间 O(n)，空间 O(1)
+class Solution {
+public:
+    int maxProfit(vector&lt;int&gt;&amp; prices) {
+        int best = 0;      // 历史最大子段和，也就是最大利润
+        int ending = 0;    // 必须以今天卖出结尾的最大利润
+        for (int i = 1; i &lt; (int)prices.size(); ++i) {
+            int diff = prices[i] - prices[i - 1];
+            // 之前攒下的利润如果加上今天反而更小，说明前天之前那个买点不值得坚持
+            ending = max(diff, ending + diff);
+            best = max(best, ending);
+        }
+        return best;
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap3">
+    <div class="ap-head">
+      <span class="ap-no">解法 3</span>
+      <h3>一次遍历维护历史最低买价（推荐）</h3>
+    </div>
+    <p class="ap-idea">设 minPrice 为已经扫过的价格里的最小值，那么「今天卖出」的最优利润就是 price - minPrice。一遍扫描里先结算、再把当前价并入 minPrice，保证结算用的买价严格来自今天之前，天然满足「先买后卖」。代码只有五行、没有额外数组，是这道题最短也最好背的写法。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(1)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法三：一次遍历维护历史最低买价，时间 O(n)，空间 O(1)
+class Solution {
+public:
+    int maxProfit(vector&lt;int&gt;&amp; prices) {
+        int minPrice = INT_MAX;   // 已经扫过的价格里的最低买价
+        int best = 0;
+        for (int price : prices) {
+            best = max(best, price - minPrice);  // 先按「今天卖出」结算，此时 minPrice 不含今天
+            minPrice = min(minPrice, price);     // 再决定今天要不要成为新的买点
+        }
+        return best;
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">推荐「一次遍历维护历史最低买价」：五行代码、零额外空间，且「先结算再更新」的顺序本身就把「卖出必须在买入之后」这个约束编码进去了，读者闭着眼默写也不会错。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>两行代码的顺序不能换：必须先用当前价减历史最低价结算，再把当前价并入最低价。反过来的话，[1,2,3,4,5] 这种单调上涨会一路算出 0，因为最低价每次都被今天自己刷新了。</li><li>这题只允许一笔交易，别把「所有上涨段加起来」当成答案——那是 122 题。[1,5,3,6] 一笔交易的最大利润是 5（1 买 6 卖），多笔才能拿到 7。</li><li>别想着「一次遍历同时维护全局最低价和全局最高价，再相减」：全局最高价有可能出现在最低价之前（例如 [5,3,1] 之后的…更典型的是 [7,1,5,3,6,4] 里最高价 7 在最左边），相减会得到负数或不存在的交易。</li><li>minPrice 用 INT_MAX 初始化时，price - minPrice 依赖「价格非负」；若值域可能取到 INT_MIN，这个减法会溢出，要改用 long long 或把 minPrice 初始化成 prices[0]（后者对空数组不安全，本题保证至少一天）。</li><li>答案的初值必须取 0（或最后与 0 取大）：全程只跌时（[7,6,4,3,1]）要返回 0 而不是负数。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果允许多次买卖，但同一时刻只能持有一股（卖出后才能再买），答案怎么变？→ 122 题：把所有正的 diff 加起来。</li><li>如果限制最多 k 笔交易？→ 123 / 188 题：用 buy[i]、sell[i] 两组状态 DP，时间 O(nk)，注意 k 超过 n/2 时退化成「无限次交易」。</li><li>如果卖出后要冷冻一天，或者每笔交易收手续费？→ 309 / 714 题：DP 里多记一个「是否处于冷冻期」，或者每次卖出统一扣掉手续费。</li><li>如果允许同一天既买又卖、甚至允许做空，最大利润分别是多少？→ 前者答案不变（当天买卖利润 0，不影响最优），后者要把「找前小后大」改成「找前大后小」，等于在原数组取负后再跑一遍。</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn pn-next" href="jump-game-ii.html"><span>下一篇 →</span><b>跳跃游戏 II</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

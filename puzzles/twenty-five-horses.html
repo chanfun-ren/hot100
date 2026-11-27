@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>25 匹马找出最快的 3 匹 · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link is-active" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../puzzles.html">面试智力题</a>
+  <h1>25 匹马找出最快的 3 匹</h1>
+  <div class="q-meta"><span class="badge b-medium">中等</span><span class="q-en">策略与信息</span></div>
+  <div class="prose q-question"><p>有 25 匹马和一条一次最多容纳 5 匹马的跑道。跑道没有秒表，每场比赛只能告诉你这 5 匹（或更少）到达的先后名次，不给出任何时间。已知每匹马的速度恒定、任意两匹马都不会并列。问：在最坏情况下，至少要跑几场，才能找出全体中最快的 3 匹马，并把它们的第 1、第 2、第 3 名顺序排出来？</p><p>规则澄清：一场比赛可以少于 5 匹，但一场的名次只在这几匹之间有效；马可以重复参赛；名次是唯一可用的信息，没有任何时间数据可以借用；「找出最快的 3 匹」既要求知道是哪 3 匹，也要求知道这 3 匹内部的顺序。请给出总场次、每一场的参赛名单，并证明不能再少。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">这题在考什么</h2>
+  <div class="prose"><p>这题考的是「比较模型下的信息与消元」：一场比赛真正的产出不是冠军，而是「哪些马从此可以被排除出前三」。判据只有一条——若一匹马已知至少有 3 匹马比它快，它就永远不可能进前三。整道题就是想办法用最少的场次，让 22 匹马满足这条判据。</p><p>第一层是容量：25 匹马、每场最多 5 匹，至少 5 场才能让每匹马都露一次面；没跑过的马既没有名次也没有败绩，无法被排除。所以 5 场是硬下界，而 5 场恰好做得到，那就按 5 组、每组 5 匹来跑，拿到 5 个组内全序。</p><p>第二层是「组间不可比」这个缺口：组内排好了，但 A 组第一和 B 组第一谁更快完全未知，总冠军还没定下来。于是必须比较 5 个组冠军——第 6 场把 5 个冠军放在一起，一次拿到组间全序。这一步同时完成「定冠军」和「大规模消元」，是整题最值钱的一场。</p><p>第三层是数候选：设第 6 场结果是 A1 &gt; B1 &gt; C1 &gt; D1 &gt; E1，则 A1 就是总冠军，因为组内没有马比本组冠军快，而其余组冠军都输给了它。接着逐匹检查「已知比它快的有几匹」：A4 前面有 A1、A2、A3，出局；B3 前面有 B1、B2、A1，出局；C2 前面有 C1、B1、A1，出局；D 组、E 组整组出局。剩下的候选只有 A2、A3、B1、B2、C1 五匹。</p><p>最后一步：这五匹之间的相对顺序并不全知道（例如 A2 与 B1 从未同场），而第 2、第 3 名必须排定，所以需要第 7 场让它们同场跑一次，取前两名即得总第 2、第 3 名。候选数恰好是 5，正好填满一场，这也是本题数字设计得刚刚好的地方。</p></div>
+</section>
+
+<details class="answer">
+  <summary>展开答案</summary>
+  <div class="prose"><p>答案：7 场。第 1 至 5 场：把 25 匹马任意分成 5 组，记作 A、B、C、D、E 组，每组 5 匹各跑一场，得到组内名次 A1 &gt; A2 &gt; A3 &gt; A4 &gt; A5、B1 &gt; B2 &gt; B3 &gt; B4 &gt; B5，C、D、E 组同理（这里的 &gt; 表示跑得更快）。</p><p>第 6 场：让五个组冠军 A1、B1、C1、D1、E1 同场。不妨设结果为 A1 &gt; B1 &gt; C1 &gt; D1 &gt; E1。此时 A1 已是总第 1 名；同时整批淘汰——A 组只剩 A2、A3 可能进前三（A4 前面已有 A1、A2、A3），B 组只剩 B1、B2（B3 前面已有 B1、B2、A1），C 组只剩 C1（C2 前面已有 C1、B1、A1），D 组与 E 组整组出局（D1 前面已有 A1、B1、C1）。</p><p>第 7 场：让 A2、A3、B1、B2、C1 这五匹同场，跑出的第 1 名就是总第 2 名，第 2 名就是总第 3 名。理由是：总第 2、第 3 名只可能出自这五匹（其余每一匹都已有至少 3 匹比它快），而这一场给出了它们之间的完整顺序，取前二即为答案。</p><p>为什么 7 场是最少：一是 25 匹马每场至多 5 匹，少于 5 场必有马一次没跑，强弱无从判断，故至少 5 场；二是 6 场总共只有 30 个出赛名额，25 匹马各跑一次就占掉 25 个，只剩 5 个名额能用来重复出赛，而 5 个组冠军要互相可比，最经济的方式就是让它们同场一次，这正好吃掉 5 个名额，于是第 6 场被冠军赛用满，没有余量再比较第 2、第 3 名；三是第 6 场之后 A2、A3、B1、B2、C1 之间仍有从未比较过的对子（例如 A2 与 B1），不跑一场就无法定序。三点合起来：6 场做不到，7 场可行，故最优是 7 场。</p></div>
+</details>
+
+<section class="block">
+  <h2 class="h2">可迁移的思维</h2>
+  <ul class="bullet"><li>先问「一场比赛能消掉哪些候选」，把「排名」换算成「淘汰」，是这类题的通用视角。</li><li>分块排序、再用一场冠军赛定组间序，是分层比较的模板，和归并、堆的合并思路同源。</li><li>最优解常在「顺手」处省事：第 6 场既定冠军，又顺手淘汰了 3 个整组和若干组内尾巴。</li><li>下界证明可以分层做：先给容量下界（每匹至少跑一次），再给结构下界（关键候选未全序）。</li><li>候选集要用判据数清：逐匹检查「已知比它快的是否达到 3 匹」，不要凭感觉留人。</li><li>答案要落到具体名单：不仅说「7 场」，还要能写出第 7 场是哪五匹，否则等于没答。</li></ul>
+  <h2 class="h2">变体</h2><ul class="bullet"><li>变体：如果跑道一次能容纳 6 匹马，25 匹找最快 3 匹的最少场次会变，因为 25 不能整除 6，分组要重新设计（提示：先想清楚剩余名额怎么用）。</li><li>变体：若还要求给出第 4 名，候选集会扩大（A4、B3、C2、D1 会重新进入讨论），需要重新数一遍再决定第 7 场的参赛名单。</li><li>变体：如果有秒表可以计时，5 场就够——让每匹都跑一次，按成绩直接排序，这正是「信息换场次」的另一端。</li><li>变体：把题面换成 n 匹马、跑道一次 k 个位置，练习「分组数取整」与「冠军赛名额」之间的权衡。</li></ul>
+</section>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

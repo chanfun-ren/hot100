@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>两个鸡蛋与 100 层楼 · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link is-active" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../puzzles.html">面试智力题</a>
+  <h1>两个鸡蛋与 100 层楼</h1>
+  <div class="q-meta"><span class="badge b-medium">中等</span><span class="q-en">策略与信息</span></div>
+  <div class="prose q-question"><p>有一栋 100 层的楼，存在一个临界楼层 F（0 ≤ F ≤ 100）：从 1 层到 F 层扔鸡蛋不会碎，从 F+1 层到 100 层扔一定会碎。F 是固定的但未知，你要把它确定出来。</p><p>你手上只有 2 个一模一样的鸡蛋；鸡蛋一旦碎了就不能再用，没碎可以捡起来继续扔。每次可以选任意一层楼扔一个完好的鸡蛋，观察碎或不碎。</p><p>问：最坏情况下，最少要扔多少次才能保证确定 F？请给出具体的楼层序列，以及每次扔完之后的处理办法。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">这题在考什么</h2>
+  <div class="prose"><p>表面看该二分，实质是预算分配：鸡蛋只有 2 个，第一个碎掉之后只剩一个鸡蛋，而一个鸡蛋只能从下往上一层一层试——再二分已经没有第二个鸡蛋兜底了。所以第一阶段的每一次「跳」都必须为第二阶段预留足够的线性扫描次数，跳得越高，后面能用的次数越少。</p><p>极端原理：假设总共允许扔 k 次。第一次就该从第 k 层扔——若碎了，第二个鸡蛋要在 1 到 k-1 层线性试，最多 k-1 次，合计 1+(k-1)=k 次，刚好用满；若没碎，已经用掉 1 次，只剩 k-1 次预算，下一次最多再往上跳 k-1 层，到第 k+(k-1) 层。依此类推，k 次能覆盖的楼层数是 k+(k-1) 一直加到 1，即 k(k+1)/2。</p><p>于是问题化成解不等式 k(k+1)/2 ≥ 100：k=13 时 13 乘 14 除以 2 等于 91，小于 100，不够；k=14 时 14 乘 15 除以 2 等于 105，不小于 100，够了。答案 14。核心是「预算递减」——不是把 100 层平均分段，而是第一段最长、之后每段恰好短 1 层，这样无论第一颗蛋在哪一段碎，总次数都一样。</p><p>为什么二分在这个约束下是错的：第一次在 50 层扔，若碎了，第二个鸡蛋只能从 1 层线性往上试，最坏 49 次，总计 50 次，比 14 差得多。二分的 O(log n) 前提是每次查询之后仍可继续二分，而这里一次失败就把后续查询方式锁死成线性扫描。资源受限时，最优策略往往不是最像二分的那个，而是把「最坏情况的剩余预算」摊平的那个。</p></div>
+</section>
+
+<details class="answer">
+  <summary>展开答案</summary>
+  <div class="prose"><p>结论：最坏 14 次。第一次在 14 层扔；没碎就往上跳 13 层到 27，再往上跳 12 层到 39，接着是 50、60、69、77、84、90、95、99，最后一跳封顶到 100（99+3=102 已超出楼顶，所以最后一段只剩 1 层）。</p><p>具体操作：用第一个鸡蛋按上面的序列逐层试，直到它碎掉。设它碎在第 s 层，上一次没碎的位置是 p（若是第一次投掷则 p=0），那么 F 一定落在 p 到 s-1 之间；换第二个鸡蛋从 p+1 层开始逐层往上扔，第一个让它碎的楼层减 1 就是 F；如果一直扔到 s-1 都没碎，则 F=s-1。如果第一个鸡蛋一路没碎到 100 层，则 F=100。</p><p>为什么最多 14 次（逐段算）：第一个鸡蛋第 j 次投掷时已用掉 j 次（含本次），它跨过的楼层数是 15-j（14、13、12 依次递减），这段区间里需要线性核对的楼层是 14-j 层，第二个鸡蛋最多再扔 14-j 次，合计 j+(14-j)=14 次。最坏的分支是第 11 次落在 99 层时碎掉：前 11 次加上 96、97、98 的 3 次，正好 14 次。</p><p>为什么 13 次不够（覆盖所有策略的下界）：设总预算为 k。记录第一个鸡蛋的落点 s1 &lt; s2 &lt; s3 这样递增；当它在 sj 碎掉时，第二个鸡蛋必须把 sj 与 s(j-1) 之间那 sj-s(j-1)-1 个未知楼层逐层试完，最坏要 sj-s(j-1)-1 次，加上已经用掉的 j 次不能超过 k，于是 sj-s(j-1) ≤ k-j+1。把所有段相加，k 次最多覆盖 k+(k-1) 一直加到 1，也就是 k(k+1)/2 层。k=13 时只有 91，小于 100，所以 13 次必败；k=14 时 105 不小于 100，上面的序列就是达到这个上界的构造。这个论证对任意跳法都成立，所以 14 是真正的最优值，而不是「这个序列刚好用了 14 次」。</p></div>
+</details>
+
+<section class="block">
+  <h2 class="h2">可迁移的思维</h2>
+  <ul class="bullet"><li>资源受限时先问「一次失败会毁掉什么」：鸡蛋碎了就失去二分能力，所以每跳一步都要给后续的线性扫描预留预算。</li><li>极端原理加倒推：设总次数为 k，从「最后一次也必须够用」反推出第一跳最多 k 层，于是每跳递减 1 层，覆盖量是三角数。</li><li>通用公式：2 个鸡蛋、k 次能覆盖 k(k+1)/2 层，n 层楼的最优次数是最小的 k 使 k(k+1)/2 ≥ n；100 层对应 14，1000 层对应 45。</li><li>不要在「二分更聪明」上纠缠：复杂度意义上的最优以查询次数不受限为前提，这里真正的约束是失败后查询方式被锁死。</li><li>评估答案要看最坏分支：14 这个数来自「第一颗蛋在最后一段碎」的最坏情形，平均次数会明显更小，但题目要的是保证。</li></ul>
+  <h2 class="h2">变体</h2><ul class="bullet"><li>只有 1 个鸡蛋时答案退化到 100 次（只能从 1 层逐层试），这正好说明第二个鸡蛋的价值：它把「纯线性」变成了「分段加线性」。</li><li>3 个鸡蛋、100 层时答案是 9 次：k 次最多覆盖 C(k,1)+C(k,2)+C(k,3) 层，k=8 时是 92 层、不够，k=9 时是 129 层、够用；多一个鸡蛋相当于多一维预算。</li><li>如果楼有 1000 层、仍然只有 2 个鸡蛋，答案是 45 次：44 乘 45 除以 2 等于 990 不够，45 乘 46 除以 2 等于 1035 够用。</li></ul>
+</section>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

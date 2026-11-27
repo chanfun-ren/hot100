@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>在排序数组中查找元素的第一个和最后一个位置 Find First and Last Position of Element in Sorted Array · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/binary-search.html">二分查找</a>
+  <h1>在排序数组中查找元素的第一个和最后一个位置 <span class="q-num">#34</span></h1>
+  <div class="q-meta"><span class="badge b-medium">中等</span><span class="q-en">Find First and Last Position of Element in Sorted Array</span></div>
+  <div class="q-tags"><span class="tag">数组</span><span class="tag">二分查找</span></div>
+  <p class="q-brief">给定一个非递减排序的整数数组 nums 和目标值 target，返回 target 第一次和最后一次出现的下标；若不存在则返回 [-1, -1]。数组长度不超过 10⁵，元素可重复，题目要求时间复杂度为 O(log n)。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>这题真正要写的不是「找到 target」，而是「找到 target 的左边界和右边界」。把搜索目标从「值」换成「位置」，二分才有确定的方向：要找左边界，就必须在 nums[mid] == target 时继续往左收，而不是立刻返回。只要在命中时 return，最坏情况下你拿到的就是一段相同元素中的任意一个。</p><p>左右边界其实是同一个函数的两个参数：一个是「第一个大于等于 target 的位置」，另一个是「第一个大于 target 的位置」。把前者写成 lowerBound 之后，右边界就是后者减一，整个解法只剩一个二分循环。另一种更省事的写法是直接调用 std::lower_bound 和 std::upper_bound，但面试官常常会要求你手写一遍。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a><a href="#ap3">3</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>线性扫描</h3>
+    </div>
+    <p class="ap-idea">从左往右扫，第一次遇到 target 记下起点，之后每次遇到都更新终点，扫完起点仍是 -1 就说明 target 不存在。写法极简、几乎不可能写错，但最坏要扫完整个数组，n 到 10⁵ 时不满足题目 O(log n) 的要求，只适合当保底答案或用来对拍验证二分。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(1)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：线性扫描，时间 O(n)，空间 O(1)
+class Solution {
+public:
+    vector&lt;int&gt; searchRange(vector&lt;int&gt;&amp; nums, int target) {
+        int first = -1, last = -1;
+        for (int i = 0; i &lt; (int)nums.size(); ++i) {
+            if (nums[i] == target) {
+                if (first == -1) {
+                    first = i;                  // 只记第一次出现
+                }
+                last = i;                       // 反复覆盖，循环结束时即最后一次
+            }
+        }
+        return {first, last};
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>二分命中后向两侧扩展</h3>
+    </div>
+    <p class="ap-idea">先用标准二分找到任意一个等于 target 的下标 pos，再从 pos 分别向左、向右线性扩展到边界。target 只出现一两次时这招非常快，但最坏情况（数组全是 target）扩展会退化成 O(n)，面试官给一个全相同的用例就能问倒你。它的价值在于让你看清一件事：二分找到了一个点，不等于找到了边界。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 平均 O(log n)，最坏 O(n)，空间 O(1)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：二分命中后向两侧扩展，平均 O(log n)，最坏 O(n)，空间 O(1)
+class Solution {
+public:
+    vector&lt;int&gt; searchRange(vector&lt;int&gt;&amp; nums, int target) {
+        int n = (int)nums.size();
+        int lo = 0, hi = n - 1, pos = -1;
+        while (lo &lt;= hi) {
+            int mid = lo + (hi - lo) / 2;
+            if (nums[mid] &lt; target) {
+                lo = mid + 1;
+            } else if (nums[mid] &gt; target) {
+                hi = mid - 1;
+            } else {
+                pos = mid;                      // 只保证是 target 中的任意一个
+                break;
+            }
+        }
+        if (pos == -1) {
+            return {-1, -1};
+        }
+        int first = pos, last = pos;
+        while (first &gt; 0 &amp;&amp; nums[first - 1] == target) {
+            --first;                            // 全相同的数组会退化成线性
+        }
+        while (last + 1 &lt; n &amp;&amp; nums[last + 1] == target) {
+            ++last;
+        }
+        return {first, last};
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap3">
+    <div class="ap-head">
+      <span class="ap-no">解法 3</span>
+      <h3>两次二分分别求左右边界（推荐）</h3>
+    </div>
+    <p class="ap-idea">写一个 firstIndex：在半开区间 [0, n) 上二分，返回第一个满足条件的下标，找不到就返回 n。找左边界时条件是 nums[mid] &gt;= target，找右边界时条件是 nums[mid] &gt; target，两者返回值的差就告诉你 target 出现了几次。因为每次比较都只砍掉一半区间，复杂度与 target 出现多少次完全无关，这才是题目想要的 O(log n)。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(log n)，空间 O(1)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法三：两次二分分别求左右边界，时间 O(log n)，空间 O(1)
+class Solution {
+public:
+    vector&lt;int&gt; searchRange(vector&lt;int&gt;&amp; nums, int target) {
+        int left = firstIndex(nums, target, false);   // 第一个 &gt;= target
+        int right = firstIndex(nums, target, true);   // 第一个 &gt; target
+        if (left == right) {
+            return {-1, -1};                          // 两个边界重合说明 target 不存在
+        }
+        return {left, right - 1};
+    }
+
+private:
+    // strict 为 false 找第一个 &gt;= target，为 true 找第一个 &gt; target；找不到返回 n
+    int firstIndex(const vector&lt;int&gt;&amp; nums, int target, bool strict) {
+        int lo = 0, hi = (int)nums.size();            // 半开区间 [lo, hi)，hi 可以是 n
+        while (lo &lt; hi) {
+            int mid = lo + (hi - lo) / 2;
+            bool moveRight = strict ? nums[mid] &lt;= target : nums[mid] &lt; target;
+            if (moveRight) {
+                lo = mid + 1;                         // mid 不满足条件，答案在其右侧
+            } else {
+                hi = mid;                             // mid 可能是答案，保留在区间里
+            }
+        }
+        return lo;
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">两次二分是推荐解：一个 firstIndex 函数只做「把区间折半」这一件事，左右边界分别用它配一个比较条件得到，既避免了 target + 1 的溢出问题，也不需要在命中后向两侧扫，代码短且每一行都能讲清楚为什么。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>最典型的错误是二分命中就 return：nums = [1,2,2,2,3] 找 2 时可能返回下标 2，而正确答案是 [1,3]。求边界必须在命中后继续往一侧收缩。</li><li>求右边界时如果用 lowerBound(target + 1) - 1，target 等于 INT_MAX 时 target + 1 会溢出成 INT_MIN，结果直接错乱；要么换成「第一个大于 target」的谓词，要么把参数提升成 long long。</li><li>必须先判断 target 是否存在：left 可能等于 n（target 比所有元素都大），此时 nums[left] 会越界；判据写成 left == n 或者 nums[left] != target 都可以。</li><li>左右边界函数在「找不到」时的返回值要统一：用半开区间 [0, n) 时找不到返回 n，这样 right - 1 天然等于 n - 1，不会出现 -2 这种非法下标。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果要求统计 target 出现的次数，还需要额外遍历吗？（不需要，第一个大于 target 的位置减去第一个大于等于 target 的位置就是次数）</li><li>怎么用 std::lower_bound 和 std::upper_bound 两行写完这题？两者在「找不到」时返回的迭代器有什么不同？（都返回 end()，所以要用 first == last 判断不存在，不能直接取 *first）</li><li>如果数组是降序的，怎么在 O(log n) 内求左右边界？（对 nums 做反向比较，或者用 greater&lt;int&gt; 作为比较器，二分结构不变）</li><li>如果数据量大到内存放不下、只能顺序读取流，你还能用二分吗？（不能，这时只能退化成线性扫描，或者先建索引）</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn" href="search-in-rotated-sorted-array.html"><span>← 上一篇</span><b>搜索旋转排序数组</b></a><a class="pn pn-next" href="search-a-2d-matrix.html"><span>下一篇 →</span><b>搜索二维矩阵</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

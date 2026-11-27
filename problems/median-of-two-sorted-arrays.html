@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>寻找两个正序数组的中位数 Median of Two Sorted Arrays · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/binary-search.html">二分查找</a>
+  <h1>寻找两个正序数组的中位数 <span class="q-num">#4</span></h1>
+  <div class="q-meta"><span class="badge b-hard">困难</span><span class="q-en">Median of Two Sorted Arrays</span></div>
+  <div class="q-tags"><span class="tag">数组</span><span class="tag">二分查找</span><span class="tag">分治</span></div>
+  <p class="q-brief">给定两个升序数组 nums1 与 nums2，长度分别为 m 和 n（0 ≤ m, n ≤ 1000，且 m + n ≥ 1），返回合并后有序序列的中位数；元素总数为偶数时取中间两个数的平均值。进阶要求是算法达到 O(log (m+n))。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>最直接的做法是归并两个数组再取中间，O(m+n) 也容易写对；这题的分水岭在于能不能把「中位数」翻译成一条切分线：它把两个数组各自切一刀，使左半部分恰好有一半的元素，并且左半的最大值不大于右半的最小值。</p><p>设从 nums1 切 i 个元素到左半、从 nums2 切 j 个到左半。左半总数固定为 half = (m+n+1)/2，所以 j = half - i 被 i 唯一确定，二分时只需猜一个变量。切线合法当且仅当 nums1[i-1] &lt;= nums2[j] 且 nums2[j-1] &lt;= nums1[i]。</p><p>合法性对 i 是单调的：i 太小会让 nums2[j-1] 偏大写越界，i 太大会让 nums1[i-1] 偏大，所以「合法 / 该左移 / 该右移」三态可以被二分。先 swap 保证 nums1 是较短的那个，i 的搜索区间 [0, m] 最小，j 也一定落在 [0, n] 里不越界。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a><a href="#ap3">3</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>双指针按序弹出</h3>
+    </div>
+    <p class="ap-idea">用两个指针分别扫两个数组，每步弹出较小的那个，弹到第 (m+n)/2+1 个元素为止，同时把前一个弹出的值记下来，奇偶两种情况都能直接算。不用真的开合并数组，空间是 O(1)，逻辑也几乎不会写错；代价是要走 O(m+n) 步，跟题目进阶要求的对数级差一个量级。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(m+n)，空间 O(1)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：双指针按序弹出到中位，时间 O(m+n)，空间 O(1)
+class Solution {
+public:
+    double findMedianSortedArrays(vector&lt;int&gt;&amp; nums1, vector&lt;int&gt;&amp; nums2) {
+        int m = (int)nums1.size(), n = (int)nums2.size();
+        int total = m + n;
+        int need = total / 2 + 1;  // 偶数时走到右中位，奇数时正好是中位
+        int i = 0, j = 0, last = 0, prev = 0;
+        for (int cnt = 0; cnt &lt; need; ++cnt) {
+            prev = last;
+            if (j == n || (i &lt; m &amp;&amp; nums1[i] &lt;= nums2[j])) last = nums1[i++];
+            else last = nums2[j++];
+        }
+        return total % 2 == 1 ? (double)last : (prev + last) / 2.0;
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>二分淘汰求第 k 小</h3>
+    </div>
+    <p class="ap-idea">把中位数拆成两次「求第 k 小」。每次比较两个数组各自第 k/2 个候选 a[i+k/2-1] 与 b[j+k/2-1]：较小的一侧连同它前面的元素一定不可能是第 k 小（比它小的元素最多只有 k-1 个），可以整段淘汰，同时把 k 减去淘汰个数。某侧被淘汰空或 k 降到 1 时直接得到答案。每轮淘汰 k/2 个，共 O(log(m+n)) 轮，不需要借助中位数特有的结构，可移植性强。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(log(m+n))，空间 O(1)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：二分淘汰，直接求第 k 小，时间 O(log(m+n))，空间 O(1)
+class Solution {
+public:
+    double findMedianSortedArrays(vector&lt;int&gt;&amp; nums1, vector&lt;int&gt;&amp; nums2) {
+        int total = (int)nums1.size() + (int)nums2.size();
+        if (total % 2 == 1) {
+            return kthSmallest(nums1, nums2, total / 2 + 1);
+        }
+        int leftMid = kthSmallest(nums1, nums2, total / 2);
+        int rightMid = kthSmallest(nums1, nums2, total / 2 + 1);
+        return (leftMid + rightMid) / 2.0;
+    }
+
+private:
+    // 求两个升序数组中第 k 小的元素，k 从 1 开始
+    int kthSmallest(const vector&lt;int&gt;&amp; a, const vector&lt;int&gt;&amp; b, int k) {
+        int i = 0, j = 0;  // a[i..] 与 b[j..] 是还没被淘汰的部分
+        while (true) {
+            if (i == (int)a.size()) return b[j + k - 1];
+            if (j == (int)b.size()) return a[i + k - 1];
+            if (k == 1) return min(a[i], b[j]);
+            int step = k / 2;
+            int ia = min(i + step, (int)a.size()) - 1;  // a 侧第 step 个候选的下标
+            int jb = min(j + step, (int)b.size()) - 1;
+            if (a[ia] &lt;= b[jb]) {
+                k -= ia - i + 1;  // a[i..ia] 这些元素一定排在第 k 名之前
+                i = ia + 1;
+            } else {
+                k -= jb - j + 1;
+                j = jb + 1;
+            }
+        }
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap3">
+    <div class="ap-head">
+      <span class="ap-no">解法 3</span>
+      <h3>在短数组上二分切分点（推荐）</h3>
+    </div>
+    <p class="ap-idea">把中位数看成一条切分线：左半恰好 (m+n+1)/2 个元素，且左半的最大值不大于右半的最小值。先 swap 保证 nums1 更短，只在 nums1 上二分切点 i，j = half - i 自动确定。切点在端点时用 INT_MIN / INT_MAX 哨兵兜住，把四种边界情况统一成一个判断；合法后按总长度的奇偶返回 max(左半) 或 (max(左半) + min(右半)) / 2。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(log min(m,n))，空间 O(1)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法三：在较短数组上二分切分点，时间 O(log min(m,n))，空间 O(1)
+class Solution {
+public:
+    double findMedianSortedArrays(vector&lt;int&gt;&amp; nums1, vector&lt;int&gt;&amp; nums2) {
+        if (nums1.size() &gt; nums2.size()) swap(nums1, nums2);  // 只在短数组上二分，保证 j 不越界
+        int m = (int)nums1.size(), n = (int)nums2.size();
+        int total = m + n;
+        int half = (total + 1) / 2;  // 左半部分应有的元素个数
+        int lo = 0, hi = m;          // i 表示从左数组切给左半的个数，可为 0 或 m
+        while (lo &lt;= hi) {
+            int i = lo + (hi - lo) / 2;
+            int j = half - i;
+            // 切点在端点时用哨兵兜底，省掉四组边界分支
+            int leftA = (i == 0) ? INT_MIN : nums1[i - 1];
+            int rightA = (i == m) ? INT_MAX : nums1[i];
+            int leftB = (j == 0) ? INT_MIN : nums2[j - 1];
+            int rightB = (j == n) ? INT_MAX : nums2[j];
+            if (leftA &lt;= rightB &amp;&amp; leftB &lt;= rightA) {  // 左半全部不大于右半，切分合法
+                if (total % 2 == 1) return max(leftA, leftB);
+                return (max(leftA, leftB) + min(rightA, rightB)) / 2.0;
+            }
+            if (leftA &gt; rightB) hi = i - 1;  // 左数组切多了，i 左移
+            else lo = i + 1;                 // 右数组切多了，i 右移
+        }
+        return 0.0;  // 输入合法时走不到这里
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">推荐解法三：它把四类边界用两个哨兵值抹平，主循环只剩一次二分和一次合法性检查，是这道 hard 题最标准也最短的面试答案；复杂度严格为 O(log min(m,n))，比 O(log(m+n)) 还更好一点，而且可以整段默写。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>一定要先保证 nums1 更短再从它上面二分。若在长数组上切，j = half - i 可能落到 [0, n] 之外，nums2[j] 直接越界；swap 只交换两个 vector 的句柄，元素顺序不受影响。</li><li>切点可以取到端点（i = 0 表示 nums1 全在右半，i = m 表示全在左半），所以二分区间是 lo = 0, hi = m 并用 lo &lt;= hi，配合 hi = i - 1 与 lo = i + 1。</li><li>左右两侧的越界必须用哨兵兜住：i == 0 时 nums1[i-1] 不存在取 INT_MIN，i == m 时 nums1[i] 不存在取 INT_MAX；j 的两侧同理。不用哨兵就得写四组 if，很容易漏一种。</li><li>偶数长度算平均要除以 2.0，写成 (a + b) / 2 会做整数除法，1 和 2 的中位数会变成 1 而不是 1.5。本题元素绝对值不超过 10⁶，相加不会溢出 int，但除法的写法必须是浮点。</li><li>m = 0 或 n = 0 的用例要走通：swap 之后 nums1 为空、m = 0，二分只跑一轮，靠哨兵直接返回 nums2 的中位数，不需要在开头为「某个数组为空」单独加分支。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果不允许随机访问、数据以流的形式一个个到来，还能用二分吗？这时怎么用大顶堆加小顶堆维护中位数？</li><li>把两个有序数组换成 k 个有序数组，求全局第 k 小，你会怎么设计？</li><li>为什么划分法的复杂度能写成 O(log min(m,n)) 而不是 O(log(m+n))？如果两个数组长度差一个数量级，差别体现在哪？</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn" href="find-minimum-in-rotated-sorted-array.html"><span>← 上一篇</span><b>寻找旋转排序数组中的最小值</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

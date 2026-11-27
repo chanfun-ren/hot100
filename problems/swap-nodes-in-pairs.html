@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>两两交换链表中的节点 Swap Nodes in Pairs · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/linked-list.html">链表</a>
+  <h1>两两交换链表中的节点 <span class="q-num">#24</span></h1>
+  <div class="q-meta"><span class="badge b-medium">中等</span><span class="q-en">Swap Nodes in Pairs</span></div>
+  <div class="q-tags"><span class="tag">链表</span><span class="tag">递归</span><span class="tag">指针</span></div>
+  <p class="q-brief">给定单链表头节点 head，把相邻的两个节点两两交换后返回新头：1→2→3→4 变成 2→1→4→3，奇数个节点时最后一个保持不动。节点数在 [0, 100] 之间，要求真正交换节点而不是只改 val，额外空间尽量 O(1)。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>两两交换的难点不是交换两个节点，而是交换之后要和前后邻居接对。所以每轮循环必须同时握住三个位置：这一组的前驱 prev、组内第一个 first、组内第二个 second；prev 由 dummy 或上一组的尾巴担任。</p><p>指针改写顺序有唯一的安全解：先让 first-&gt;next 指向 second-&gt;next（first 绕过 second，保住后面的链），再让 second-&gt;next 指向 first，最后让 prev-&gt;next 指向 second。前两步一旦反序，first 就会指向自己形成自环。</p><p>递归提供了另一个视角：swapPairs(head) 等于把 head 与 head-&gt;next 换位，再接上 swapPairs(剩下的部分)。五行就能写完，但栈深度是 n/2；面试官追问空间时，换成迭代版即可。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a><a href="#ap3">3</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>节点数组按对重连</h3>
+    </div>
+    <p class="ap-idea">把所有节点指针按原顺序收进 vector，两两交换数组中的元素，再按数组顺序把 next 依次接回去，最后一个指向空。本质是用数组买一份「随机访问加任意交换」的能力，几乎不可能写错，代价是 O(n) 额外空间；适合当草稿或用来对拍验证其他写法。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(n)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：收集节点指针后按对重连，时间 O(n)，空间 O(n)
+class Solution {
+public:
+    ListNode* swapPairs(ListNode* head) {
+        vector&lt;ListNode*&gt; nodes;
+        for (ListNode* node = head; node; node = node-&gt;next) nodes.push_back(node);
+        for (int i = 0; i + 1 &lt; (int)nodes.size(); i += 2) swap(nodes[i], nodes[i + 1]);
+        for (int i = 0; i &lt; (int)nodes.size(); ++i)
+            nodes[i]-&gt;next = (i + 1 &lt; (int)nodes.size()) ? nodes[i + 1] : nullptr;
+        return nodes.empty() ? nullptr : nodes[0];
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>递归交换</h3>
+    </div>
+    <p class="ap-idea">先处理边界：空链表或单节点直接返回。否则记下 second = head-&gt;next，把递归换好的后半段接在 head-&gt;next 上，再让 second-&gt;next 指向 head 并返回 second。代码五行，逻辑与「两两交换」的字面意思一一对应，代价是 O(n) 的递归栈。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(n)（递归栈）</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：递归，时间 O(n)，空间 O(n)（递归栈）
+class Solution {
+public:
+    ListNode* swapPairs(ListNode* head) {
+        if (!head || !head-&gt;next) return head;        // 0 个或 1 个节点，无需交换
+        ListNode* second = head-&gt;next;
+        head-&gt;next = swapPairs(second-&gt;next);         // 先把后面各组换好，接在 head 后面
+        second-&gt;next = head;
+        return second;
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap3">
+    <div class="ap-head">
+      <span class="ap-no">解法 3</span>
+      <h3>迭代 + dummy（推荐）</h3>
+    </div>
+    <p class="ap-idea">prev 指向已交换部分的尾节点，循环条件 prev-&gt;next &amp;&amp; prev-&gt;next-&gt;next 同时挡住空链表、单节点和剩余不足两个三种情况。每轮取 first、second，按「first 绕过 second、second 指回 first、prev 接上 second」重连，最后 prev = first 前移，全程 O(1) 空间。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(1)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法三：迭代 + dummy，时间 O(n)，空间 O(1)
+class Solution {
+public:
+    ListNode* swapPairs(ListNode* head) {
+        ListNode dummy(0, head);
+        ListNode* prev = &amp;dummy;                      // 已交换部分的尾节点
+        while (prev-&gt;next &amp;&amp; prev-&gt;next-&gt;next) {
+            ListNode* first = prev-&gt;next;
+            ListNode* second = first-&gt;next;
+            first-&gt;next = second-&gt;next;               // 先让 first 绕过 second，避免成环
+            second-&gt;next = first;
+            prev-&gt;next = second;                      // 前驱接上新的组头
+            prev = first;                             // first 变成这一组的尾巴
+        }
+        return dummy.next;
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">迭代 + dummy：循环条件把三类边界收在一处，循环体只有三行重连加一行 prev 前移，没有任何 if；dummy 让第一组也不必特判，是这道理应背到条件反射的模板。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>重连顺序写反会成环：若先写 second-&gt;next = first，再写 first-&gt;next = second-&gt;next，此时 second-&gt;next 已经是 first，first-&gt;next 就指回了自己，判题器会报超时。永远先让 first 绕过 second。</li><li>循环条件只写 prev-&gt;next 不够，必须加上 prev-&gt;next-&gt;next：只剩一个节点时 second 为空，随后访问 second-&gt;next 就是空指针解引用。</li><li>prev 要更新成 first 而不是 second：交换后 first 才是这一组的尾巴，下一组的前驱必须是它；写成 second 会在下一轮重连时把上一组的组头覆盖掉。</li><li>奇数个节点时最后一组只有一个，必须原样保留；递归版若忘记在 !head-&gt;next 时返回，尾节点会被连带丢掉。</li><li>不要用 swap(first-&gt;val, second-&gt;val) 糊弄：题目明确要求交换节点本身，真实场景里节点还可能带其他卫星数据，只换值会被面试官直接判错。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果要求每 k 个一组翻转、k 由输入给出（k=2 就是本题），怎么推广？（先探路数够 k 个，记住组前驱和组后第一个节点，反转后接回，也就是第 25 题）</li><li>递归版在节点数 10⁵ 时会怎样？（栈深度 5×10⁴，必然爆栈；面试里主动给出迭代版就是对这个追问的回答）</li><li>如果不用 dummy，代码怎么改？（先单独交换前两个节点并把新的第二个节点存成返回头，之后从第三、四个节点开始循环，思路相同但多一处特判）</li><li>交换完成后如何验证没有成环或丢节点？（快慢指针判环，或从头数一遍节点数是否仍为 n；更实用的做法是画三个节点的指针图逐条核对）</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn" href="remove-nth-node-from-end-of-list.html"><span>← 上一篇</span><b>删除链表的倒数第 N 个结点</b></a><a class="pn pn-next" href="copy-list-with-random-pointer.html"><span>下一篇 →</span><b>随机链表的复制</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

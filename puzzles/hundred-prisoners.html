@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>100 个囚犯与一只灯泡 · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link is-active" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../puzzles.html">面试智力题</a>
+  <h1>100 个囚犯与一只灯泡</h1>
+  <div class="q-meta"><span class="badge b-hard">困难</span><span class="q-en">策略与信息</span></div>
+  <div class="prose q-question"><p>100 名囚犯各关一间牢房，彼此完全隔离。牢区里有一间『灯泡房』，房内只有一盏灯（开关只有开、关两档），初始状态是熄灭的；狱方每天从 100 人里独立、等概率地随机挑 1 人带进灯泡房。</p><p>进屋的人可以开灯、关灯或者什么都不做，然后被带回牢房。除了这盏灯，不允许任何其他交流：不能留字条、不能做记号、不能改变别的东西，也听不到别人哪天进过屋。他们可以在游戏开始前充分商量策略，并且所有人都知道策略、也知道别人知道。</p><p>某一天，任意一名进屋的囚犯都可以宣布『100 个人都已经进过这个房间』。若这句话为真，全体立即释放；若为假，全体处死，所以不能赌运气，必须保证喊出时一定为真。</p><p>问：给出一个能让宣布必然正确的策略，并说明它为什么不会数错；它平均要等多少天；如果改成狱方按 1 号到 100 号的固定顺序循环、每天恰好一人、无限重复，最坏要多少天才能必然成功？</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">这题在考什么</h2>
+  <div class="prose"><p>这题考的是信息论里最硬的一条约束：共享信道只有 1 bit，但时间维度是无限的，于是这 1 bit 可以被反复读写，当成一个计数器的进位信号来用。难点不是『怎么记住 100 个人』，而是『怎么让同一条消息不会被重复发送』——这正是分布式系统里的终止检测问题。</p><p>逼近顺序是：先问 1 bit 能表示什么。它最自然的语义是『有人还没汇报过，而我已经把灯打开了』。于是把 100 人分成 1 个计数者和 99 个报送者；报送者报的不是身份（1 bit 装不下身份），而是『我又多了一个』。</p><p>关键在给报送者加一条本地约束：一生只开一次灯，第一次看到灯是灭的时候才开，开完就再也不碰开关。本地记忆不占信道，却让每一次开灯都对应一个不同的报送者，于是『开灯次数』与『已报到的不同人数』一一对应，计数不会虚高。</p><p>反过来检查就明白这条约束不可或缺：若同一个人可以反复开灯，计数者会把 1 个人数成 5 个人，数到 99 时可能只来过 20 人，宣布就是错的。所以正确性靠的是去重不变量，概率只决定要等多久。</p><p>时间要分两段算：收集阶段等 99 个不同的报送者各被抽中一次，这是优惠券收集问题，期望约 100 乘 H(99)，而 H(99) 约 5.18，得约 518 天；之后每关一次灯都要等计数者本人被抽中，期望 100 天一次，99 次约 9900 天；合计约 10400 天，约 28.5 年。</p><p>『保证』和『概率 1』必须分清：随机排班下不存在有限的成功上界（可能连续几个月抽不到计数者），但只要每个人都会被抽中无限多次，过程以概率 1 在有限天内结束；想要有限的最坏次数，就得换成固定循环这种确定性排班。</p></div>
+</section>
+
+<details class="answer">
+  <summary>展开答案</summary>
+  <div class="prose"><p>角色与规则：①事先指定 1 号当计数者，其余 99 人当报送者。②报送者：若自己这辈子从没开过灯，且进屋时看到灯是灭的，就把灯打开；只要开过一次，此后永远不碰开关（看到灯亮也不关）。③计数者：每次进屋看到灯亮就关掉它并把计数加 1，看到灯灭则什么都不做。④计数达到 99 时，计数者当场宣布『100 人都进过这个房间』。</p><p>为什么宣布一定为真（不变量）：灯亮当且仅当『恰好有一名报送者已经开过灯、而计数者还没给他记账』。每个报送者最多开一次灯，所以每一次关灯记账都对应一个互不相同的报送者，计数 k 精确等于已确认进过房间的报送者人数，既不会重复也不会遗漏；数到 99 时，99 个报送者全部确认来过，加上计数者本人正好 100 人。</p><p>期望时间：整个过程相当于完成 99 次记账。收集阶段要等 99 个不同的人各出现一次，期望约 100 乘上（从 1/1 一直加到 1/99），约 518 天；此后每关一次灯都要等计数者被抽中，期望 100 天一次，99 次约 9900 天；总计约 10400 天，约 28.5 年。方差很大，实际可能拖到几十年以上。</p><p>最坏情况：随机排班下没有有限的成功上界，只能说以概率 1 在有限天内成功。若改成 1 号到 100 号固定循环、每天一人、无限重复，则任意连续两个循环必定推进一次计数（这一轮计数者没赶上关灯，下一轮里必然有未报到者先开灯、再由计数者关掉），所以最坏 198 个循环、约 19800 天必定成功。</p></div>
+</details>
+
+<section class="block">
+  <h2 class="h2">可迁移的思维</h2>
+  <ul class="bullet"><li>1 bit 也能编码多样信息：靠『时间 + 角色 + 本地记忆』把它变成一个计数器。</li><li>去重不变量：每人只发一次，等价于分布式里的 at-most-once 语义，是正确性的根。</li><li>终止检测：如何在一个没有共享内存的异步系统里判断『所有人都做完了』。</li><li>保证与概率要分开说：以概率 1 成功不等于存在有限的最坏上界。</li><li>尾延迟决定总时长：优惠券收集里最后几个没出现的人最耗时，期望远大于朴素下界。</li><li>角色不对等是资源：1 个计数者加 99 个报送者，比让每个人维护复杂状态更容易证明正确。</li></ul>
+  <h2 class="h2">变体</h2><ul class="bullet"><li>若允许报送者开两次灯、计数者数到 198 才宣布：正确性不变，期望更久，但『最后一个人迟迟不出现』的尾部风险明显变小，是用时间换确定性的典型做法。</li><li>若灯泡初始是亮的：计数者第一次进屋要先把它关掉，且这 1 次亮灯必须丢弃、不能计入 99，否则会多算一个人。</li><li>任何策略都至少要让 100 人都被抽到一次，期望下界是 100 乘 H(100)，约 519 天；计数者策略的大部分时间其实花在等计数者本人身上，而不是等人到齐。</li><li>若房间里有 2 盏灯（4 种状态），单次能传递的信息变多、总时间变短，但正确性仍要靠『不重复发送』这条同样的不变量。</li><li>把 100 换成 n：期望约 n(n-1) 加 n 乘 H(n-1) 天，量级是 n²，所以人数翻倍、时间大约变成四倍。</li></ul>
+</section>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

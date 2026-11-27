@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>最长有效括号 Longest Valid Parentheses · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/dp.html">动态规划</a>
+  <h1>最长有效括号 <span class="q-num">#32</span></h1>
+  <div class="q-meta"><span class="badge b-hard">困难</span><span class="q-en">Longest Valid Parentheses</span></div>
+  <div class="q-tags"><span class="tag">字符串</span><span class="tag">栈</span><span class="tag">动态规划</span></div>
+  <p class="q-brief">给定一个只含左括号和右括号的字符串 s，长度最多 3×10⁴，求其中最长的「格式正确」的括号子串长度。格式正确指括号成对出现且正确嵌套，返回值是长度而不是子串本身。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>先记住一个事实：任何有效括号子串都不可能跨越「前缀中右括号多于左括号」的那个位置，因为从那里往后怎么配都补不回前面的亏空。于是问题从「找最长合法子串」变成了「找被这些失效点切开的极大段」，栈里存下标、或者显式记录分界点，本质上都是在维护这条分界线。</p><p>第二条线索是「只求长度」：合法性等价于「扫描过程中深度始终不为负、且结束时深度为 0」。既然只关心深度，就不必真把括号存起来，两个计数器就够——这就是 O(1) 空间两遍扫描能成立的根源，也是这道 hard 题真正的分水岭。</p><p>如果面试官追问「为什么正着扫一遍不行」，答案是：正向扫描只能发现右括号过多的错误，对左括号过多无能为力，因为那种情况要等到结尾才暴露，而结尾时计数器并不为零。反着扫一遍、把左右角色互换，正好覆盖互补的那一半错误。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a><a href="#ap3">3</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>动态规划（按结尾下标定义状态）</h3>
+    </div>
+    <p class="ap-idea">定义 dp[i] 为「以 s[i] 结尾的最长有效括号长度」。s[i] 是左括号时它只能为 0；是右括号时分两种情形：前一个字符是左括号，则这对括号自身贡献 2，再接上 dp[i-2] 那一段；前一个字符是右括号，则先跳过以 i-1 结尾的整段有效串，看它前面那个位置 open = i-1-dp[i-1] 是否为左括号，若是则 dp[i] = dp[i-1] + 2 + dp[open-1]。每个下标常数次操作，一遍扫完取最大值。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(n)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：动态规划，时间 O(n)，空间 O(n)
+class Solution {
+public:
+    int longestValidParentheses(string s) {
+        int n = (int)s.size();
+        int best = 0;
+        // dp[i] 表示以 s[i] 结尾的最长有效括号子串长度
+        vector&lt;int&gt; dp(n, 0);
+        for (int i = 1; i &lt; n; ++i) {
+            if (s[i] != &#x27;)&#x27;) continue;              // 只有右括号才可能成为有效串的结尾
+            if (s[i - 1] == &#x27;(&#x27;) {
+                // 形如 &quot;()&quot;：长度 2，再接上前一位之前已经算好的有效串
+                dp[i] = 2 + (i &gt;= 2 ? dp[i - 2] : 0);
+            } else {
+                // 形如 &quot;))&quot;：跳过以 i-1 结尾的有效串，看它前面那个字符能否与 s[i] 配对
+                int open = i - 1 - dp[i - 1];
+                if (open &gt;= 0 &amp;&amp; s[open] == &#x27;(&#x27;) {
+                    dp[i] = dp[i - 1] + 2 + (open &gt;= 1 ? dp[open - 1] : 0);
+                }
+            }
+            best = max(best, dp[i]);
+        }
+        return best;
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>栈存下标 + 哨兵（推荐）</h3>
+    </div>
+    <p class="ap-idea">栈里不存括号字符，只存下标，并预先压入 -1 充当「最近一个尚未匹配的位置」。遇到左括号就把下标压栈；遇到右括号先弹栈，弹完若栈空说明这个右括号多余，把它自己的下标压回去当新的分界点；若栈非空说明配对成功，当前这一段的有效长度就是 i 减去栈顶。每个下标最多进出栈各一次，所以是严格的 O(n)，而且不用回头修改任何已算好的状态。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(n)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：栈 + 哨兵，时间 O(n)，空间 O(n)
+class Solution {
+public:
+    int longestValidParentheses(string s) {
+        stack&lt;int&gt; st;
+        st.push(-1);                     // 哨兵：栈底永远是「最近一个没被匹配的下标」
+        int best = 0;
+        for (int i = 0; i &lt; (int)s.size(); ++i) {
+            if (s[i] == &#x27;(&#x27;) {
+                st.push(i);
+            } else {
+                st.pop();
+                if (st.empty()) {
+                    st.push(i);          // 这个右括号多余，它成为新的分界点
+                } else {
+                    best = max(best, i - st.top());
+                }
+            }
+        }
+        return best;
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap3">
+    <div class="ap-head">
+      <span class="ap-no">解法 3</span>
+      <h3>左右两遍计数（O(1) 空间）</h3>
+    </div>
+    <p class="ap-idea">只维护 left 和 right 两个计数器。正向扫描时，一旦 right 超过 left 就说明这一段废了，两个计数器一起清零；一旦两者相等就用 2 倍的 right 更新答案。但正向扫描漏掉「左括号多余」的情形：那种串里 right 从没超过 left，却也永远等不到相等，答案会停在 0。所以再从右往左扫一遍，把清零条件对调成 left 超过 right。两遍都是线性，额外空间只要两个整数。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(1)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法三：左右各扫一遍计数，时间 O(n)，空间 O(1)
+class Solution {
+public:
+    int longestValidParentheses(string s) {
+        int n = (int)s.size();
+        int best = 0;
+        // 正向扫：右括号多于左括号时，前缀立刻作废，计数清零
+        for (int i = 0, left = 0, right = 0; i &lt; n; ++i) {
+            if (s[i] == &#x27;(&#x27;) ++left; else ++right;
+            if (right &gt; left) {
+                left = 0;
+                right = 0;
+            } else if (right == left) {
+                best = max(best, 2 * right);
+            }
+        }
+        // 反向扫：补上 &quot;(()&quot; 这类左括号多余、正向永远无法配对的情况
+        for (int i = n - 1, left = 0, right = 0; i &gt;= 0; --i) {
+            if (s[i] == &#x27;(&#x27;) ++left; else ++right;
+            if (left &gt; right) {
+                left = 0;
+                right = 0;
+            } else if (left == right) {
+                best = max(best, 2 * left);
+            }
+        }
+        return best;
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">面试推荐栈加哨兵：十来行代码、没有隐藏分支，哨兵的语义（最近一个未匹配位置）一旦想通，代码几乎能自动写出来，边界情况也天然自洽；有余力再补一句「其实还能 O(1) 空间左右各扫一遍」，这题就答完整了。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>栈里必须存下标而不是字符：只有存下标才能用 i 减栈顶直接算出长度，存字符就得另外维护位置信息，白白丢掉这个解法的全部优雅。</li><li>弹栈后栈空的处理是最容易写错的地方：此刻不能去读栈顶，而要把当前右括号的下标压回去当新的分界点，漏了这一步后面所有长度都会算多。</li><li>两遍计数法只扫正向是错的：左括号多余时正向永远等不到左右相等，必须补一遍反向扫描，把清零条件对调。</li><li>dp 转移里 open 可能算成负数（例如连续两个右括号），访问 s[open] 之前一定要判 open 是否大于等于 0，否则字符串下标越界直接崩。</li><li>答案初值必须是 0：空串、全左括号、全右括号这三种输入的最长长度都是 0，把初值写成 2 或者直接返回 dp[n-1] 都会错。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果要求返回最长有效子串本身而不只是长度，三种解法里哪种最容易改？栈解法需要额外记什么？</li><li>把字符集换成三种括号（圆括号、方括号、花括号）后，栈解法要怎么改？O(1) 空间的两遍计数还能用吗？</li><li>如果允许最多翻转一个括号（左改右或右改左），最长有效长度怎么求？</li><li>怎么向面试官证明栈解法里「弹栈后栈空就压回当前下标」不会漏掉更长的合法段？</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn" href="partition-equal-subset-sum.html"><span>← 上一篇</span><b>分割等和子集</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

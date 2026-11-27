@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>寻找重复数 Find the Duplicate Number · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/tricks.html">技巧</a>
+  <h1>寻找重复数 <span class="q-num">#287</span></h1>
+  <div class="q-meta"><span class="badge b-medium">中等</span><span class="q-en">Find the Duplicate Number</span></div>
+  <div class="q-tags"><span class="tag">数组</span><span class="tag">双指针</span><span class="tag">二分查找</span></div>
+  <p class="q-brief">给定长度为 n + 1 的数组 nums，每个元素都在 1..n 之间，由抽屉原理必有一个数重复；题目保证只有一个数重复（但它可能出现多次），返回这个重复的数。不能修改数组，额外空间只能是 O(1)。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>先看清三条约束是怎么互相卡死的：不许改数组，排序这条路直接出局；O(1) 空间，计数数组和哈希表也出局；而「n + 1 个数落在 1..n 的区间里」正是抽屉原理的精确表述。剩下的两条出路恰好对应两种视角——值域二分用计数换空间，把问题改写成「重复值落在哪个区间」；快慢指针把数组当成一张图，用下标与值的错位构造出一个必然有环的结构。</p><p>快慢指针的建模是这题的题眼：把 i → nums[i] 看成一条有向边，节点是 0..n，共 n + 1 个节点、n + 1 条边。因为每个值都落在 1..n，下标 0 没有任何入边，所以从 0 出发一定走进一个环；而「两个不同的下标指向同一个值」正是环入口的定义——重复值就是环入口那个节点。</p><p>为什么环一定存在、且恰好只有一个：n 个节点的值域装 n + 1 条边，边数大于节点数，函数图上必然出现环；又因为只有一个数重复，只有那个节点有两条入边，所以环入口唯一，答案也就唯一。这就是为什么「第一次相遇后回到起点同速走」能精确落在重复数上，而不是随便一个环内节点。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a><a href="#ap3">3</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>计数数组</h3>
+    </div>
+    <p class="ap-idea">开一个长度为 n + 1 的计数数组（或者 unordered_set），遍历 nums 把每个值记一次，第一次撞到已经出现过的值就返回它。这是最直白的做法，正确性没有任何门槛，也不需要任何建模，但它违背了题目 O(1) 空间的要求，面试里适合作为开场铺垫，说完立刻补一句「空间还能再压」。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(n)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：计数数组，时间 O(n)，空间 O(n)
+class Solution {
+public:
+    int findDuplicate(vector&lt;int&gt;&amp; nums) {
+        vector&lt;int&gt; count(nums.size(), 0);  // 值域是 1..n，直接拿值当下标
+        for (int x : nums) {
+            if (++count[x] &gt; 1) {
+                return x;                   // 第二次遇到即是重复数
+            }
+        }
+        return -1;                          // 题目保证有解，走不到这里
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>值域二分（抽屉原理）</h3>
+    </div>
+    <p class="ap-idea">不去猜具体是哪个数，而是猜它在哪个区间：每轮统计 nums 中小于等于 mid 的元素个数 count，若 count &gt; mid，说明 1..mid 这 mid 个位置塞进了超过 mid 个数，重复值必然落在 [1, mid]；否则落在 [mid + 1, n]。每轮把候选值域缩小一半，共 log n 轮、每轮一次 O(n) 扫描，只用几个 int 变量，也不动原数组。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n log n)，空间 O(1)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：值域二分（抽屉原理），时间 O(n log n)，空间 O(1)
+class Solution {
+public:
+    int findDuplicate(vector&lt;int&gt;&amp; nums) {
+        int low = 1, high = (int)nums.size() - 1;  // 候选值域 [1, n]
+        while (low &lt; high) {
+            int mid = low + (high - low) / 2;
+            int count = 0;
+            for (int x : nums) {
+                if (x &lt;= mid) {
+                    ++count;
+                }
+            }
+            // 1..mid 只有 mid 个坑却装了 count 个数，重复值必在左半边
+            if (count &gt; mid) {
+                high = mid;
+            } else {
+                low = mid + 1;
+            }
+        }
+        return low;
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap3">
+    <div class="ap-head">
+      <span class="ap-no">解法 3</span>
+      <h3>快慢指针找环入口（推荐）</h3>
+    </div>
+    <p class="ap-idea">把数组看成函数图 i → nums[i]，重复数就是环的入口。第一阶段 slow 每次走一步、fast 每次走两步，相遇只证明「进了环」；第二阶段把 slow 拉回起点 0，两人都改成每次一步，再次相遇的节点就是环入口，也就是那个重复的数。整个过程只读数组、只用两个 int，O(n) 时间 O(1) 空间，是这题唯一同时满足全部约束且没有 log 的解。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(1)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法三：把 i -&gt; nums[i] 看成有向图，重复数就是环入口（推荐），时间 O(n)，空间 O(1)
+class Solution {
+public:
+    int findDuplicate(vector&lt;int&gt;&amp; nums) {
+        int slow = 0, fast = 0;
+        do {
+            slow = nums[slow];        // 慢指针一步
+            fast = nums[nums[fast]];  // 快指针两步，必须一次取到位
+        } while (slow != fast);       // 相遇只说明进了环
+        slow = 0;                     // 下标 0 没有入边、不在环上，从起点重走
+        while (slow != fast) {        // 同速前进，第二次相遇点就是环入口
+            slow = nums[slow];
+            fast = nums[fast];
+        }
+        return slow;
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">推荐快慢指针：它同时满足「不改数组」和「O(1) 空间」，还顺带把时间压到 O(n)；代码只有两个循环、没有任何分支，而「下标到值的映射就是一张有向图」这个建模本身就是面试官最想听的加分点。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>第一次相遇处不能直接返回：那只是环内的某个节点（快指针在环里绕圈的随机落点），必须把 slow 拉回 0、两人同速再走一次，第二次相遇点才是环入口。</li><li>快指针走两步要一次取到位，写成先 fast = nums[fast] 再 nums[fast] 就只走了一步，整个追及逻辑失效；正确写法是 fast = nums[nums[fast]]。</li><li>二分解法的上界是 nums.size() - 1（也就是 n），不是 nums.size()；写错会让 mid 取到 n + 1 这种值域外的数，count 永远等于 n + 1，区间收缩方向全错。</li><li>二分解法判断的是 count &gt; mid 而不是 count &gt;= mid：1..mid 一共只有 mid 个不同值，重复值在里面时元素个数严格大于 mid，等号成立时恰恰说明左半边没有重复。</li><li>快慢指针第二阶段从 0 出发是安全的，因为所有值都大于等于 1，没有节点指向 0，0 不在环上；如果改成从 nums[0] 出发又不调整步数，在 n = 1 的 [1,1] 上会少走一步。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果允许修改数组，O(n) 时间 O(1) 空间怎么写？把每个数交换到 nums[x - 1] 的位置上归位，撞到已在正确位置的数就说明重复；或者用「访问过的位置取负」做原地标记。</li><li>如果有多个不同的重复值，或者要求返回所有重复值，这题还能这么做吗？不能，Floyd 只能定位唯一的环入口，多重复值必须回到计数或原地标记的思路，题意本身就变了。</li><li>为什么快指针一定追得上慢指针，不会永远擦肩而过？进入环后两者都在环上单向移动，每轮 fast 相对 slow 净追近一步，环长有限，最多绕一圈必然重合。</li><li>把 n 放大到 10⁷ 且内存很紧，工程上你怎么选？快慢指针最省内存但随机访存多、缓存不友好；值域二分顺序扫描、对缓存友好但要多扫 log n 遍，实际跑起来常常是二分更快。</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn" href="sort-colors.html"><span>← 上一篇</span><b>颜色分类</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

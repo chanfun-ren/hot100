@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>7 天工资与切两刀的黄金 · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link is-active" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../puzzles.html">面试智力题</a>
+  <h1>7 天工资与切两刀的黄金</h1>
+  <div class="q-meta"><span class="badge b-easy">简单</span><span class="q-en">构造与数论</span></div>
+  <div class="prose q-question"><p>一根均匀金条，价值等于 7 天的工资，共 7 枚金币。工人连续干 7 天，每天结束时必须当场结清：工人手里金条的总价值要恰好等于他已经干完的天数，第 d 天结束就是 d 枚金币，既不能预付也不能拖欠。</p><p>你只能把金条切两刀，也就是最多切出 3 段，各段可以不等长。允许「找零」：结算时可以把已经给出去的一段收回来，换成别的段，只要每天结束时工人手里的金条总价值正确即可。</p><p>问：两刀应该切在哪两个位置、切成哪三段？并给出第 1 天到第 7 天每天具体给出与收回哪几段。再说明为什么两刀（3 段）已经足够、而且不能更少。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">这题在考什么</h2>
+  <div class="prose"><p>这题考「把操作抽象成编码」：每天要支付的金额是 1 到 7，看似需要 7 份，但金条的主人可以收回再给，同一段金子能反复使用。于是问题变成：用尽量少的段，表示出 0 到 7 这 8 个不同的持有状态。</p><p>先算下界：k 段金条，每一段要么在工人手里、要么在老板手里，一共 2^k 种持有组合。要覆盖 0 到 7 这 8 个互不相同的状态，必须 2^k ≥ 8，即 k ≥ 3。所以「两刀切 3 段」不是运气，而是被信息量卡死的下限；k=2 只有 4 种组合，无论如何都表示不出 8 种余额。</p><p>再确定每段重量：要让 3 段的 8 种组合恰好对应 0 到 7，必须取二进制位权 1、2、4。推理是被一步步逼出来的：要表示 1，必须有一段 1；要表示 2，只能是另一段 2（用 1 单独表示不出 2）；剩下那段只能是 7-1-2=4，而 1、2、4 恰好能表示 0 到 7 的全部整数。</p><p>最后是「怎么在 8 个状态之间移动」：每天余额加 1，对应二进制上可能连续进位，例如 3（1+2）到 4，需要收回 1 和 2、换给 4；5（4+1）到 6（4+2），需要收回 1、换给 2。每次只做一次「收回若干段、给出若干段」的交换，就是题面允许的找零。</p></div>
+</section>
+
+<details class="answer">
+  <summary>展开答案</summary>
+  <div class="prose"><p>切法：两刀分别切在 1/7 与 3/7 处，把金条切成 1、2、4 三段，单位是「天的工资」也就是金币数。</p><p>每天结算的给与收：第 1 天给出 1，工人持有 {1}，合计 1；第 2 天收回 1、给出 2，持有 {2}，合计 2；第 3 天给出 1，持有 {2,1}，合计 3；第 4 天收回 1 和 2、给出 4，持有 {4}，合计 4；第 5 天给出 1，持有 {4,1}，合计 5；第 6 天收回 1、给出 2，持有 {4,2}，合计 6；第 7 天给出 1，持有 {4,2,1}，合计 7。</p><p>核对：每天结束时工人手里的金条总价值恰好等于天数，7 天累计付清 7 枚金币，且每天只发生一次「收回若干段、给出若干段」的交换，符合当面结清的操作要求，没有任何一天出现预付或拖欠。</p><p>为什么两刀已经够、也不能更少：k 段最多产生 2^k 种持有组合，要区分 0 到 7 这 8 个余额必须 2^k≥8，故 k≥3；而 3 段要恰好覆盖 8 种组合，各段重量必须是 1、2、4（要表示 1 必须有 1，要表示 2 必须有 2，剩下 4 由总和 7 定出），所以两刀是理论下界，且切法本质唯一。</p></div>
+</details>
+
+<section class="block">
+  <h2 class="h2">可迁移的思维</h2>
+  <ul class="bullet"><li>把「每天给工资」看成状态机：每段金子是一个二进制位，持有状态就是一个 0/1 向量。</li><li>先数状态定下界（2^k 必须不小于要表示的状态数），再选位权（1、2、4），这是编码类问题的标准两步。</li><li>题眼是「允许找零」：收回再给让同一批金子被重复使用；如果禁止收回，就必须切 7 段、用 6 刀。</li><li>1、2、4 是逼出来的而不是背出来的：表示 1 需要 1，表示 2 需要 2，3 段总和 7 就只剩 4。</li></ul>
+  <h2 class="h2">变体</h2><ul class="bullet"><li>如果工期是 15 天、允许切 3 刀（4 段），怎么切？按二进制切成 1、2、4、8，每天用二进制表示余额即可。</li><li>如果规定已经给出的金子不能收回（不允许找零），需要切几刀？7 段要 6 刀，每天给一段，工人手里的余额靠累加自然正确。</li><li>如果工资按半天结算、共 14 个半天，3 段够不够？不够，要表示 0 到 14 共 15 种状态，需要 4 段 1、2、4、7。</li></ul>
+</section>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

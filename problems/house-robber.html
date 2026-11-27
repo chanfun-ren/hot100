@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>打家劫舍 House Robber · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/dp.html">动态规划</a>
+  <h1>打家劫舍 <span class="q-num">#198</span></h1>
+  <div class="q-meta"><span class="badge b-medium">中等</span><span class="q-en">House Robber</span></div>
+  <div class="q-tags"><span class="tag">动态规划</span><span class="tag">数组</span></div>
+  <p class="q-brief">给定一排非负整数 nums，nums[i] 表示第 i 间房内的现金，不能同时偷相邻的两间，求一夜之内能偷到的最大金额。1 &lt;= nums.length &lt;= 100，0 &lt;= nums[i] &lt;= 400。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>这题的题眼是「每间房只有偷与不偷两种选择，而这两个选择之间只受相邻关系约束」。对第 i 间房：偷它就不能碰 i-1，收益是 nums[i] 加上前 i-2 间的最优解；不偷它，收益就是前 i-1 间的最优解。取较大者即得转移方程，这是「选或不选」型线性 DP 的标准骨架。</p><p>状态定义比转移方程更容易写错。把 dp[i] 定义成「只考虑前 i 间房能拿到的最大金额」，它天然单调不减、答案是 dp[n] 直接可读；若定义成「以第 i 间房结尾的最大金额」，最后还得在整个数组上再取一次 max。先定死前一种语义，边界 dp[0] = 0、dp[1] = nums[0] 就顺理成章。</p><p>再往下一步就是空间压缩：dp[i] 只依赖 dp[i-1] 和 dp[i-2]，所以两个变量足够。这个「打家劫舍」家族还有环形版和树形版，但那两题改的只是「哪些房子相邻」，转移方程本身一个字都不用动。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a><a href="#ap3">3</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>递归 + 记忆化</h3>
+    </div>
+    <p class="ap-idea">定义 best(i) 为只考虑下标 0 到 i 的房子时的最大金额，best(i) = max(best(i-1), best(i-2) + nums[i])，best(-1) = 0。递归版最贴近「选或不选」的思考过程，但直接递归会把同一批子问题重复展开到指数级；用一个初始化为 -1 的 memo 缓存后，每个状态只算一次，复杂度降到线性。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(n)，其中一半是 memo 表、一半是深度为 n 的递归栈</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：递归 + 记忆化，时间 O(n)，空间 O(n)（含递归栈）
+class Solution {
+public:
+    int rob(vector&lt;int&gt;&amp; nums) {
+        memo.assign(nums.size(), -1);           // 金额非负，-1 可以安全当「没算过」
+        return best(nums, (int)nums.size() - 1);
+    }
+
+private:
+    vector&lt;int&gt; memo;
+
+    // best(i)：只考虑下标 0..i 的房子时能偷到的最大金额
+    // 选第 i 间：nums[i] + best(i-2)；不选第 i 间：best(i-1)
+    int best(vector&lt;int&gt;&amp; nums, int i) {
+        if (i &lt; 0) {
+            return 0;
+        }
+        if (memo[i] != -1) {
+            return memo[i];
+        }
+        memo[i] = max(best(nums, i - 1), best(nums, i - 2) + nums[i]);
+        return memo[i];
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>自底向上 DP 数组</h3>
+    </div>
+    <p class="ap-idea">dp[i] 表示前 i 间房能偷到的最大金额，dp[i] = max(dp[i-1], dp[i-2] + nums[i-1])，边界 dp[0] = 0、dp[1] = nums[0]。它把递推方向倒过来，没有栈溢出风险，也方便中途打表核对每一步的取值；代价是需要 O(n) 的数组。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(n)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：自底向上 DP 数组，时间 O(n)，空间 O(n)
+class Solution {
+public:
+    int rob(vector&lt;int&gt;&amp; nums) {
+        int n = (int)nums.size();
+        vector&lt;int&gt; dp(n + 1, 0);
+        // 状态定义：dp[i] 是「前 i 间房」能偷到的最大金额，不是「以第 i 间收尾」
+        // 转移方程：dp[i] = max(dp[i-1], dp[i-2] + nums[i-1])
+        if (n &gt;= 1) {
+            dp[1] = nums[0];
+        }
+        for (int i = 2; i &lt;= n; ++i) {
+            dp[i] = max(dp[i - 1], dp[i - 2] + nums[i - 1]);
+        }
+        return dp[n];
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap3">
+    <div class="ap-head">
+      <span class="ap-no">解法 3</span>
+      <h3>两个变量滚动（推荐）</h3>
+    </div>
+    <p class="ap-idea">既然只用到前两项，就用 prev2 记住 dp[i-2]、prev1 记住 dp[i-1]，每读入一间房的钱就算 cur = max(prev1, prev2 + money)，然后把两个变量整体后移。空数组时循环不执行、返回 0；只有一间房时返回该房金额，两种边界都由初始值自然覆盖，代码里一个 if 都不用写。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(1)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法三：两个变量滚动（推荐），时间 O(n)，空间 O(1)
+class Solution {
+public:
+    int rob(vector&lt;int&gt;&amp; nums) {
+        int prev2 = 0;   // dp[i-2]：前 i-2 间房的最优值
+        int prev1 = 0;   // dp[i-1]：前 i-1 间房的最优值
+        for (int money : nums) {
+            int cur = max(prev1, prev2 + money);   // 不偷这间 vs 偷这间
+            prev2 = prev1;
+            prev1 = cur;
+        }
+        return prev1;    // 空数组时循环不执行，返回 0
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">推荐两个变量滚动版：循环体就一行转移，空数组和单元素两种边界都被初始值吃掉，O(1) 空间，五分钟能默写，而且换成环形或树形变体时状态定义直接复用。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>dp 语义要先定死：dp[i] 表示「前 i 间」而不是「第 i 间」，否则 dp[i-2] 和 nums[i-1] 里必然有一个下标错位，n = 1 时会直接访问到 dp[-1]。</li><li>滚动版里 prev2 必须保存「前 i-2 间的最优值」，而不是 nums[i-2] 这一间房的金额。写成 max(prev1, prev2 + money) 时如果 prev2 的语义退化，就会把相邻两间一起偷进来。</li><li>本题保证 n &gt;= 1，但面试变体经常给空数组，早期版本会直接读 nums[0] 而崩溃；滚动写法天然返回 0，这也是它更抗打的原因之一。</li><li>金额上限是 400、房间最多 100 间，总额不超过 20000，int 完全够用；只有在「金额可能达到 10⁹ 且房间很多」的变体里才需要换 long long。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果房子围成一圈，首尾也算相邻，怎么处理？（拆成「不偷第一间」和「不偷最后一间」两个线性子问题，取较大者，即 213 题）</li><li>如果房子是一棵二叉树，父子节点不能同时偷，怎么改？（树形 DP：每个节点返回「偷它」和「不偷它」两个值，即 337 题）</li><li>如果要求输出具体偷了哪几间而不只是金额，怎么改？（额外记录每步是不是选了当前这间，最后从 dp[n] 往回回溯）</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn" href="maximum-product-subarray.html"><span>← 上一篇</span><b>乘积最大子数组</b></a><a class="pn pn-next" href="perfect-squares.html"><span>下一篇 →</span><b>完全平方数</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

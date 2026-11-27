@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>二叉搜索树中第 K 小的元素 Kth Smallest Element in a BST · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/binary-tree.html">二叉树</a>
+  <h1>二叉搜索树中第 K 小的元素 <span class="q-num">#230</span></h1>
+  <div class="q-meta"><span class="badge b-medium">中等</span><span class="q-en">Kth Smallest Element in a BST</span></div>
+  <div class="q-tags"><span class="tag">二叉搜索树</span><span class="tag">中序遍历</span><span class="tag">栈</span></div>
+  <p class="q-brief">给定一棵二叉搜索树的根节点 root 和整数 k，返回树中第 k 小的节点值。节点数在 [1, 10⁴] 之间，1 ≤ k ≤ 节点数，节点值互不相同；关键在于利用 BST 的有序性，并且只访问前 k 个中序节点就停下。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>BST 的中序遍历结果是升序，这是本题唯一需要的事实。于是「第 k 小」等价于「中序序列的第 k 个元素」，问题从比较大小退化成按顺序数到 k，后面的节点根本不用看。</p><p>朴素做法把整个中序序列存下来再取下标，正确但浪费：k 很小时也要遍历全树。把递归换成显式栈，每弹出一个节点就计数，数到 k 立刻返回，访问量降到 O(h+k)，栈里只放当前这条到根的路径。</p><p>如果面试官继续追问 O(1) 额外空间，就上 Morris 中序：借左子树最右节点的空 right 指针当回程线索，走完再拆掉。它不改变时间复杂度，但把栈也省了，是这道题的空间天花板，代价是代码更长、会临时改动树结构。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a><a href="#ap3">3</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>递归中序收集全部</h3>
+    </div>
+    <p class="ap-idea">递归做中序遍历，把节点值依次 push 进 vector，最后返回第 k-1 个。最好写也最好验证，代价是 O(n) 时间和 O(n) 空间，即使 k 等于 1 也要把整棵树走完；适合面试开头先给一个绝对正确的基线，再说明它浪费在哪里。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(n)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：递归中序把整棵树的值收进数组，再取第 k-1 个，时间 O(n)，空间 O(n)
+class Solution {
+public:
+    int kthSmallest(TreeNode* root, int k) {
+        vector&lt;int&gt; inorder;
+        collect(root, inorder);
+        return inorder[k - 1];   // 题目保证 1 ≤ k ≤ 节点数，下标一定合法
+    }
+
+private:
+    void collect(TreeNode* node, vector&lt;int&gt;&amp; out) {
+        if (!node) return;
+        collect(node-&gt;left, out);
+        out.push_back(node-&gt;val);
+        collect(node-&gt;right, out);
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>迭代中序提前停（推荐）</h3>
+    </div>
+    <p class="ap-idea">用栈模拟中序：一路向左把祖先压栈，弹出节点时计数，数到 k 立即返回，否则转向右子树。因为只访问前 k 个节点和它们路径上的祖先，时间是 O(h+k)、空间是 O(h)，代码只有十行左右，不改树结构也不吃递归深度，是面试里最平衡的版本。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(h+k)，空间 O(h)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：迭代中序，弹出第 k 个节点立刻返回，时间 O(h+k)，空间 O(h)
+class Solution {
+public:
+    int kthSmallest(TreeNode* root, int k) {
+        stack&lt;TreeNode*&gt; path;
+        TreeNode* cur = root;
+        while (cur || !path.empty()) {
+            while (cur) {              // 一路向左，栈里压的是「根还没访问」的那条链
+                path.push(cur);
+                cur = cur-&gt;left;
+            }
+            cur = path.top();
+            path.pop();
+            if (--k == 0) return cur-&gt;val;   // 出栈顺序就是中序，也就是升序
+            cur = cur-&gt;right;
+        }
+        return -1;   // 题目保证 k 合法，不会走到这里
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap3">
+    <div class="ap-head">
+      <span class="ap-no">解法 3</span>
+      <h3>Morris 中序</h3>
+    </div>
+    <p class="ap-idea">把左子树最右节点的空 right 指针临时指向当前节点，作为「回程线索」，这样不用栈也能回到祖先；每个节点被访问两次，第二次访问时计数并拆掉线索。时间 O(n)、额外空间 O(1)，代价是代码明显更长，而且提前返回时树上的线索还没拆完。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(1)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法三：Morris 中序，借用空闲的右指针当线索，时间 O(n)，额外空间 O(1)
+class Solution {
+public:
+    int kthSmallest(TreeNode* root, int k) {
+        TreeNode* cur = root;
+        while (cur) {
+            if (!cur-&gt;left) {
+                // 没有左子树：当前节点就是本步的中序位置
+                if (--k == 0) return cur-&gt;val;
+                cur = cur-&gt;right;
+                continue;
+            }
+            // 找左子树的最右节点，它是 cur 在中序下的直接前驱
+            TreeNode* predecessor = cur-&gt;left;
+            while (predecessor-&gt;right &amp;&amp; predecessor-&gt;right != cur) {
+                predecessor = predecessor-&gt;right;
+            }
+            if (!predecessor-&gt;right) {
+                predecessor-&gt;right = cur;   // 第一次到：搭线索，然后钻进左子树
+                cur = cur-&gt;left;
+            } else {
+                predecessor-&gt;right = nullptr;   // 第二次到：线索用过，拆掉还原
+                if (--k == 0) return cur-&gt;val;
+                cur = cur-&gt;right;
+            }
+        }
+        return -1;   // 题目保证 k 合法，不会走到这里
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">迭代中序提前停：栈只保存当前路径上的祖先，弹出第 k 个节点立刻 return，时间 O(h+k) 而不是 O(n)；代码短、不改树结构、也不吃递归深度，是这道题面试时的标准答案。Morris 留给「能不能 O(1) 空间」的追问。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>迭代版的循环条件必须写成 cur || !path.empty()：只写 cur 会在第一次走到最左端后直接退出，漏掉栈里所有待访问的祖先。</li><li>k 从 1 开始计数，要写 if (--k == 0) return cur-&gt;val；写成 k-- 会整体错一位，k=1 时返回的是第二个节点。</li><li>Morris 会临时修改树：提前 return 时仍有线索没拆，如果调用方之后还要用这棵树，结构就是坏的；要么遍历完整棵树，要么在返回前把沿途线索清理干净。</li><li>递归版若想靠全局计数器提前返回，必须保证递归调用链全部把结果传回来，稍不留神就会继续遍历并把答案覆盖；要提前停就老老实实用迭代。</li><li>不要用「左子树节点数」来决定往哪边走：那需要额外维护子树大小，本题只靠中序位置计数就够了，绕远路反而多一处出错点。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果 k 会变化、需要多次查询第 k 小，怎么优化？（在每个节点维护子树节点数，从根往下按左子树大小决定走向，单次 O(h)；或者直接改造成 order-statistic tree）</li><li>如果 BST 里有重复值，第 k 小怎么定义？（按中序位置计数即可，重复值各占一个位置；若要「第 k 个不同的值」，计数时要跳过与前一个相等的节点）</li><li>如果要求 O(1) 空间且不允许改动树结构，做得到吗？（做不到严格 O(1)：中序需要回程信息，Morris 是用改指针换空间，不改指针就只能用栈或递归）</li><li>如果树退化成一条链，三种解法的时间空间分别怎样？（递归版仍 O(n) 但栈深 n 有爆栈风险；迭代版 O(n) 时间 O(n) 栈；Morris 仍 O(1) 空间，优势最明显）</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn" href="binary-tree-right-side-view.html"><span>← 上一篇</span><b>二叉树的右视图</b></a><a class="pn pn-next" href="lowest-common-ancestor-of-a-binary-tree.html"><span>下一篇 →</span><b>二叉树的最近公共祖先</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

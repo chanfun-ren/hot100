@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>颜色分类 Sort Colors · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/tricks.html">技巧</a>
+  <h1>颜色分类 <span class="q-num">#75</span></h1>
+  <div class="q-meta"><span class="badge b-medium">中等</span><span class="q-en">Sort Colors</span></div>
+  <div class="q-tags"><span class="tag">数组</span><span class="tag">双指针</span><span class="tag">排序</span></div>
+  <p class="q-brief">给定长度 1 到 300 的数组 nums，每个元素只会是 0、1、2（分别代表红、白、蓝），要求原地把它们排序成所有 0 在前、1 居中、2 在后，函数返回 void。题目明确要求不得调用库排序函数，进阶目标是一趟扫描加常数级额外空间。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>这题的第一信息不是「要排序」，而是「值域只有 3 个」。一般比较排序的下界 O(n log n) 来自「只能靠比较来获得大小关系」，但这里大小关系早就写在数值里了，所以比较是多余的。凡是值域小而已知的排序，第一反应都应该是计数：用 O(值域) 的空间把 log n 这一项直接抹掉。</p><p>计数排序的短板是要跑两趟——一趟统计、一趟回写，而且统计阶段必须先把整个数组读完才知道每个位置该放什么。想压成一趟，就得在扫描过程中就把当前元素推到它该去的区间，并且保证不破坏还没扫描的部分。三指针正是为此设计的：让 [0, low) 全是 0、(high, n−1] 全是 2、[low, mid) 全是 1 这三条不变量始终成立，mid 就像一个「待检区」的左边界向右推进。</p><p>最关键的细节在 mid 撞上 2 的时候：从尾部换到 mid 位置的那个元素还没被检查过，它可能是 0 也可能是 1，所以 mid 不能前进，必须原地再判一次。而 mid 撞上 0 时换到 mid 位置的一定是 1（来自 [low, mid) 区间），已经处理过，所以两个指针可以一起前进。这两句话就是整个算法的全部难点。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a><a href="#ap3">3</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>选择排序</h3>
+    </div>
+    <p class="ap-idea">最朴素的思路：每一轮在未排序区间 [i, n) 里找到最小值的下标，和 nums[i] 交换，n 轮之后整个数组有序。它完全不用库函数、空间也是 O(1)，在 n ≤ 300 的数据规模下确实能过，但时间 O(n²)，面试官问「能不能线性」时就答不上了。它的价值在于先把「排序」这件事做对，再谈优化。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n²)，空间 O(1)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：选择排序，时间 O(n²)，空间 O(1)
+class Solution {
+public:
+    void sortColors(vector&lt;int&gt;&amp; nums) {
+        int n = (int)nums.size();
+        for (int i = 0; i &lt; n; ++i) {
+            int minPos = i;
+            for (int j = i + 1; j &lt; n; ++j) {
+                if (nums[j] &lt; nums[minPos]) {
+                    minPos = j;
+                }
+            }
+            swap(nums[i], nums[minPos]);
+        }
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>计数排序（两趟）</h3>
+    </div>
+    <p class="ap-idea">因为元素只可能是 0、1、2，用一个长度为 3 的数组统计各自出现次数，然后从 0 开始按次数依次把值写回原数组。时间降到 O(n)，空间只有常数 3 个计数器，写法短且几乎不可能写错，是最稳的工程解。缺点是必须遍历两趟，并且「值域只有 3 个」这个前提被硬编码进了 count[3] 和三段回写里。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)（两趟扫描），空间 O(1)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：计数排序（两趟扫描），时间 O(n)，空间 O(1)
+class Solution {
+public:
+    void sortColors(vector&lt;int&gt;&amp; nums) {
+        int count[3] = {0, 0, 0};
+        for (int color : nums) {
+            ++count[color];                 // 值域只有 3 个，直接用数组当下标
+        }
+        int write = 0;
+        for (int color = 0; color &lt; 3; ++color) {
+            while (count[color]-- &gt; 0) {    // 先比较再自减，减到 0 就停
+                nums[write++] = color;
+            }
+        }
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap3">
+    <div class="ap-head">
+      <span class="ap-no">解法 3</span>
+      <h3>荷兰国旗三指针（推荐）</h3>
+    </div>
+    <p class="ap-idea">维护三个指针 low、mid、high，始终保证 [0, low) 全是 0、[low, mid) 全是 1、(high, n−1] 全是 2，mid 到 high 之间是待检区。每次看 nums[mid]：是 0 就与 nums[low] 交换并把 low、mid 一起右移；是 1 就只右移 mid；是 2 就与 nums[high] 交换并左移 high，mid 原地不动。每个元素最多被交换一次，扫描一趟即完成。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)（每个元素至多被交换一次），空间 O(1)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法三：荷兰国旗三指针，一趟扫描，时间 O(n)，空间 O(1)
+class Solution {
+public:
+    void sortColors(vector&lt;int&gt;&amp; nums) {
+        // 不变量：[0, low) 全是 0，(high, n-1] 全是 2，[low, mid) 全是 1
+        int low = 0;
+        int mid = 0;
+        int high = (int)nums.size() - 1;
+        while (mid &lt;= high) {
+            if (nums[mid] == 0) {
+                swap(nums[low++], nums[mid++]);   // 换到 mid 的只可能是 1，可以直接前进
+            } else if (nums[mid] == 1) {
+                ++mid;
+            } else {
+                swap(nums[mid], nums[high--]);    // 尾部换来的值还没检查，mid 不能动
+            }
+        }
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">荷兰国旗三指针：一趟扫描、O(1) 空间、不依赖库函数，正好命中题目的进阶要求。代码只有三个分支、每个分支一行，不变量写进注释后可以现场推导而不是背；面试时把这套不变量说清楚，比给出计数排序更能体现你懂「原地分区」。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>mid 撞上 2 时绝不能顺手 mid++：从尾部换过来的值还没被检查，可能是 0 或 1。写成 swap(nums[mid++], nums[high--])，在 [2,2,0,1] 上会得到 [1,0,2,2]，0 被永久留在中间——这是这道题最经典的 WA。</li><li>mid 撞上 0 时必须让 low 和 mid 一起前进：swap(nums[low++], nums[mid++])。漏掉 ++mid 会让刚换到 mid 位置的那个 1 被重新检查，更糟的是 low 会反超 mid，后续 swap 的 low 下标一路越界，[0,1] 这种两个元素的输入就能触发。</li><li>high 的初值必须是 n − 1 而不是 n：写 n 会在第一次交换时访问 nums[n]，这是越界写，本地可能不报错、提交后表现为答案随机错误。</li><li>循环条件必须是 while (mid &lt;= high) 而不是 mid &lt; high：mid == high 那个位置上的元素还没被检过，可能是 0。输入 [1,0] 时 low = 0、mid 读完第一个 1 后停在 1、high = 1，mid &lt; high 会直接退出循环，原样返回 [1,0]，而正确答案是 [0,1]。</li><li>计数版把「值域正好是 0、1、2」硬编码成了 count[3] 和 count[color] 这种「值当下标」的写法：一旦题目的编码从 0/1/2 换成 1/2/3 或更大的范围，count[color] 就是越界写，不报错、只在提交后表现为莫名其妙的 WA。动手前先确认题目保证的值域下界是 0。</li><li>不要用 std::sort 交差：题目明确说不得使用库排序函数，本地 sort(nums.begin(), nums.end()) 一行就过，但那等于跳过了本题唯一的考点，面试官会直接让你重写。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果颜色有 k 种而不是 3 种，一趟扫描还做得到吗？（做不到通用的「一趟分区」；可以计数排序 O(n + k)，或做 k−1 次分区得到 O(kn)）</li><li>如果要求排序后同色元素之间保持原来的相对顺序（稳定），荷兰国旗还成立吗？（不成立，交换会打乱相对顺序；计数排序把元素按类别依次取出的写法可以做到稳定，但需要额外空间）</li><li>为什么这个算法叫荷兰国旗问题？（出自 Dijkstra 的三色分区问题，三个区间正好对应荷兰国旗的三条色带）</li><li>如果数据不是数组而是链表，无法随机访问，怎么在 O(1) 空间内整理？（用三个哑结点把三条链串起来再拼接，本质是「分割链表」的写法）</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn" href="next-permutation.html"><span>← 上一篇</span><b>下一个排列</b></a><a class="pn pn-next" href="find-the-duplicate-number.html"><span>下一篇 →</span><b>寻找重复数</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

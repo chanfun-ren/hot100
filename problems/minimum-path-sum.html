@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>最小路径和 Minimum Path Sum · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/multi-dp.html">多维动态规划</a>
+  <h1>最小路径和 <span class="q-num">#64</span></h1>
+  <div class="q-meta"><span class="badge b-medium">中等</span><span class="q-en">Minimum Path Sum</span></div>
+  <div class="q-tags"><span class="tag">数组</span><span class="tag">动态规划</span><span class="tag">矩阵</span></div>
+  <p class="q-brief">给定一个 m 行 n 列、元素非负的网格，从左上角走到右下角，每次只能向右或向下移动一格，求路径上所有数字之和的最小值。m、n 不超过 200，单格数值不超过 200。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>这一题和「不同路径」是同一副骨架：走到 (i,j) 的最后一步只能来自上方或左方，区别只在于合并方式从「相加」换成了「取较小者」。DP 里最常见的两种聚合就是求和计数与求最优，认出骨架之后，转移方程几乎是机械写出来的。</p><p>另一个容易忽略的点是：局部最优能不能推出全局最优？答案是能，因为「到达 (i,j) 的最小代价」这个子问题与原问题结构完全一致，且任何一条全局最优路径在到达 (i,j) 时必然用的是到 (i,j) 的最小代价——否则替换掉这一段会更优。这就是最优子结构，也是贪心不成立而 DP 成立的界线。</p><p>空间上还可以再压：转移只用到上一行和本行左侧，一维数组足够；如果允许破坏输入，甚至可以把 grid 本身当表用，额外空间降到 O(1)。面试里写后者一定要补一句「这会修改入参，线上代码不合适」。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a><a href="#ap3">3</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>二维 DP 表</h3>
+    </div>
+    <p class="ap-idea">dp[i][j] 表示从起点走到 (i,j) 的最小路径和。起点直接就是 grid[0][0]；第一行只能从左边来、第一列只能从上边来，先各自累加成前缀和；其余格子取上方与左方中较小的那个再加自身。结构清晰、便于调试和回溯路径，代价是需要 O(m·n) 的额外空间。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(m·n)，空间 O(m·n)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：二维 DP，时间 O(m·n)，空间 O(m·n)
+class Solution {
+public:
+    int minPathSum(vector&lt;vector&lt;int&gt;&gt;&amp; grid) {
+        int m = (int)grid.size(), n = (int)grid[0].size();
+        vector&lt;vector&lt;int&gt;&gt; dp(m, vector&lt;int&gt;(n, 0));
+        dp[0][0] = grid[0][0];
+        // 第一行只能从左边过来，第一列只能从上边下来
+        for (int j = 1; j &lt; n; ++j) dp[0][j] = dp[0][j - 1] + grid[0][j];
+        for (int i = 1; i &lt; m; ++i) dp[i][0] = dp[i - 1][0] + grid[i][0];
+        for (int i = 1; i &lt; m; ++i) {
+            for (int j = 1; j &lt; n; ++j) {
+                dp[i][j] = min(dp[i - 1][j], dp[i][j - 1]) + grid[i][j];
+            }
+        }
+        return dp[m - 1][n - 1];
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>一维滚动数组（推荐）</h3>
+    </div>
+    <p class="ap-idea">第 i 行只依赖第 i-1 行，因此保留一行即可：先把第一行的前缀和写进 dp，再逐行推进，每行开头先把 dp[0] 累加上本行首列的值，随后从左往右执行 dp[j] = min(dp[j], dp[j-1]) + grid[i][j]。此时更新前的 dp[j] 是上方值、dp[j-1] 是本行左方值，两个来源恰好都在位。空间 O(n)，且完全不修改入参。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(m·n)，空间 O(n)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：一维滚动数组，时间 O(m·n)，空间 O(n)
+class Solution {
+public:
+    int minPathSum(vector&lt;vector&lt;int&gt;&gt;&amp; grid) {
+        int m = (int)grid.size(), n = (int)grid[0].size();
+        vector&lt;int&gt; dp(n, 0);
+        dp[0] = grid[0][0];
+        for (int j = 1; j &lt; n; ++j) dp[j] = dp[j - 1] + grid[0][j];   // 第 0 行的前缀和
+        for (int i = 1; i &lt; m; ++i) {
+            dp[0] += grid[i][0];                                     // 第 0 列只能一路往下加
+            for (int j = 1; j &lt; n; ++j) {
+                // 更新前 dp[j] 是上方，dp[j-1] 已更新为本行左方
+                dp[j] = min(dp[j], dp[j - 1]) + grid[i][j];
+            }
+        }
+        return dp[n - 1];
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap3">
+    <div class="ap-head">
+      <span class="ap-no">解法 3</span>
+      <h3>原地复用 grid 当 DP 表</h3>
+    </div>
+    <p class="ap-idea">既然每个格子只依赖自己、上方和左方，而按行主序更新时左方已经算完、上方还是旧值，就可以直接把累加结果写回 grid[i][j]，额外空间降到 O(1)。代价是会永久破坏输入数据，同一个 grid 再算一次就全错了，所以只在明确允许修改入参的场合使用，面试时必须主动说明这个前提。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(m·n)，空间 O(1)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法三：原地复用 grid 当 DP 表，时间 O(m·n)，空间 O(1)
+class Solution {
+public:
+    int minPathSum(vector&lt;vector&lt;int&gt;&gt;&amp; grid) {
+        int m = (int)grid.size(), n = (int)grid[0].size();
+        for (int j = 1; j &lt; n; ++j) grid[0][j] += grid[0][j - 1];
+        for (int i = 1; i &lt; m; ++i) {
+            grid[i][0] += grid[i - 1][0];
+            for (int j = 1; j &lt; n; ++j) {
+                // grid[i][j] 只依赖自己、上方、左方，三者都在写它之前就位
+                grid[i][j] += min(grid[i - 1][j], grid[i][j - 1]);
+            }
+        }
+        return grid[m - 1][n - 1];
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">推荐一维滚动数组：循环体就一句 min(dp[j], dp[j-1]) + grid[i][j]，既保住了不修改入参的契约，又把空间从 O(m·n) 降到 O(n)，比二维表短、比原地修改安全；原地版留作「还能更省」的谈资即可。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>第一行和第一列必须单独按前缀和初始化：它们只有唯一来源，如果直接套 min 公式，就会把不存在的上方或左方当成 0 参与比较，导致答案偏小。</li><li>滚动数组里每行开头都要执行 dp[0] += grid[i][0]，漏掉这一句会让第一列只算到第一行的值，后续整列全错。</li><li>内层必须从左往右更新：dp[j-1] 需要是本行已经算好的新值，反向遍历会把上一行的旧值当成本行左方，错误结果很难靠肉眼发现。</li><li>grid 元素不超过 200、规模不超过 200 乘 200，路径和最大约 8×10⁴，用 int 完全安全；但若题目放开负数，就要小心「不能提前返回」以及累加溢出的假设。</li><li>原地修改版会破坏入参：写这个版本必须说明前提，否则面试官会认为你没有考虑调用方的数据所有权。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果要求不仅返回最小和、还要输出这条路径，二维 DP 里怎么回溯？为什么一维数组做不到？</li><li>如果允许向上、向左走但不能重复经过某个格子，为什么 DP 失效？该换成什么算法？</li><li>如果网格里有不可通行的障碍格，转移方程和初值要怎么调整？</li><li>三角形最小路径和（LeetCode 120）与这题是什么关系？空间能不能也压到 O(n)？</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn" href="unique-paths.html"><span>← 上一篇</span><b>不同路径</b></a><a class="pn pn-next" href="edit-distance.html"><span>下一篇 →</span><b>编辑距离</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

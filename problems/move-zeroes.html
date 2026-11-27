@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>移动零 Move Zeroes · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/two-pointers.html">双指针</a>
+  <h1>移动零 <span class="q-num">#283</span></h1>
+  <div class="q-meta"><span class="badge b-easy">简单</span><span class="q-en">Move Zeroes</span></div>
+  <div class="q-tags"><span class="tag">数组</span><span class="tag">双指针</span></div>
+  <p class="q-brief">给定一个整数数组 nums，把所有 0 移到数组末尾，同时保持所有非零元素的相对顺序，要求原地修改、函数返回 void。数组长度最大 10⁴，元素可以为负数，0 的个数可能为 0，也可能等于数组长度。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>一旦要求「非零元素相对顺序不变」，最终数组就被唯一确定了：前 k 个位置是原数组所有非零元素按原序排列，后面全是 0。于是题目等价于「稳定地把非零元素压到前面」，剩下的只是怎么压得又稳又省。</p><p>稳定压缩的通用工具是快慢指针：fast 负责找非零元素，slow 指向下一个该填的坑。覆盖填值需要最后补零，交换则顺手把 0 甩到后面，一趟就能到位；这也是交换版本比「先搬后补」更讨喜的原因。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a><a href="#ap3">3</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>每个 0 与后面第一个非零交换</h3>
+    </div>
+    <p class="ap-idea">从左往右扫描，遇到 0 就到它后面找第一个非零元素并交换，然后继续。把 0 换到最近的非零处，其余元素的相对顺序不会被破坏，正确性很直观；但每个 0 都可能重新扫一段后缀，前半全 0、后半全非零时退化成 O(n²)。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n²)，空间 O(1)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：每个 0 与它后面第一个非零元素交换，时间 O(n²)，空间 O(1)
+class Solution {
+public:
+    void moveZeroes(vector&lt;int&gt;&amp; nums) {
+        int n = (int)nums.size();
+        for (int i = 0; i &lt; n; ++i) {
+            if (nums[i] != 0) continue;
+            int j = i + 1;
+            while (j &lt; n &amp;&amp; nums[j] == 0) ++j;   // 跳过中间的 0
+            if (j == n) break;                   // 后面全是 0，已经就位
+            swap(nums[i], nums[j]);
+        }
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>快慢指针原地交换（推荐）</h3>
+    </div>
+    <p class="ap-idea">slow 指向下一个非零元素应该落的位置，fast 从 0 扫到 n-1。fast 遇到非零就把 nums[slow] 与 nums[fast] 交换并让 slow 前进。slow 左边全是已就位的非零元素，slow 到 fast 之间全是 0，所以交换要么是自己换自己，要么是用 0 换非零；一趟结束，顺序和位置同时正确。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(1)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：快慢指针一趟扫描并交换，时间 O(n)，空间 O(1)
+class Solution {
+public:
+    void moveZeroes(vector&lt;int&gt;&amp; nums) {
+        int slow = 0;                            // 下一个非零元素该落的位置
+        for (int fast = 0; fast &lt; (int)nums.size(); ++fast) {
+            if (nums[fast] != 0) {
+                swap(nums[slow], nums[fast]);    // 换过来的要么是 0，要么是自己
+                ++slow;
+            }
+        }
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap3">
+    <div class="ap-head">
+      <span class="ap-no">解法 3</span>
+      <h3>std::remove + fill</h3>
+    </div>
+    <p class="ap-idea">std::remove 把所有非零元素稳定地移到区间前部并返回新的逻辑结尾；它不删除元素，只是把要保留的值前移，尾部留下的是被覆盖后的残留值。紧接着 fill(tail, nums.end(), 0) 把这段残留位置写成 0 即可。两行标准库调用、没有手写循环，代价是要扫两遍数组。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(1)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法三：std::remove 稳定压缩非零元素，再把尾部补 0，时间 O(n)，空间 O(1)
+class Solution {
+public:
+    void moveZeroes(vector&lt;int&gt;&amp; nums) {
+        auto tail = remove(nums.begin(), nums.end(), 0);  // 非零元素前移，返回新的逻辑结尾
+        fill(tail, nums.end(), 0);                        // 尾部残留位置统一写成 0
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">快慢指针交换是面试首选：一趟扫描、O(1) 空间、顺序天然保持，不变量（slow 左边全就位、slow 到 fast 全为 0）一句话就能讲清，写完可以立刻接住「能不能只扫一遍」的追问。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>只写 nums[slow++] = nums[fast] 而忘记补零，前 k 位对了、尾部还是旧值；要么老实再扫一遍填 0，要么直接用 swap 一趟收工。</li><li>推进 slow 的条件只能是「fast 遇到非零」，顺手在 0 上也执行 slow++ 或 swap，会把非零元素的相对顺序打乱。</li><li>全 0 时 slow 始终不动，全非零时每次交换都是自己换自己，这两种极端都不需要额外 if 分支；加了分支反而容易漏掉某种情况。</li><li>函数签名是 void，本地调试要打印调用后的 nums；不要试图返回一个新 vector，题目考的就是原地修改。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果要把指定值 val 全部移到末尾、其余元素保持顺序，代码要改哪一行？</li><li>如果允许 O(n) 额外空间，写法能简单多少？面试官为什么仍然要求原地？</li><li>如果要求 0 全部移到开头、非零元素保持原序，快慢指针该怎么调整？</li><li>std::remove 之后尾部的元素值是什么？标准为什么允许它们是未指定的？</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn pn-next" href="container-with-most-water.html"><span>下一篇 →</span><b>盛最多水的容器</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

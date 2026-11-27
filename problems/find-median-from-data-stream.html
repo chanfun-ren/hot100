@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>数据流的中位数 Find Median from Data Stream · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/heap.html">堆</a>
+  <h1>数据流的中位数 <span class="q-num">#295</span></h1>
+  <div class="q-meta"><span class="badge b-hard">困难</span><span class="q-en">Find Median from Data Stream</span></div>
+  <div class="q-tags"><span class="tag">堆</span><span class="tag">设计</span><span class="tag">数据流</span></div>
+  <p class="q-brief">设计一个数据结构：addNum(int num) 把数据流里的一个整数加入结构，findMedian() 返回当前所有元素的中位数（元素个数为偶数时取中间两个的平均值，返回 double）。两个操作各被调用最多 5×10⁴ 次，元素值域 -10⁵ 到 10⁵。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>中位数只关心「排序后正中间的那个（或那两个）」，不关心其余元素之间的完整顺序。这个观察直接指向两个堆：把数据切成「较小的一半」和「较大的一半」，只要能 O(1) 拿到小半的最大值和大半的最小值，中位数就出来了；插入时只需把它放进正确的一侧，并维持两侧元素个数相差不超过 1。</p><p>为什么不用有序数组？因为数组插入要搬移元素，单次 O(n)，5×10⁴ 次插入就是十亿级的搬移量。堆只承诺「堆顶是极值」这一条弱得多的性质，换来的正是 O(log n) 的插入——这是「主动削弱数据结构的能力以换取更新速度」的典型例子，也是这道题的题眼。</p><p>写代码时有个关键技巧：不要用 num 和某一侧堆顶的大小关系来决定放哪边，那样会写出对称的四种分支和一堆再平衡逻辑。做法是先把 num 无脑 push 进小半，再把小半的堆顶倒给大半，最后按大小差回补——三步都是 O(log n)，且永远不会破坏两堆之间的大小关系。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a><a href="#ap3">3</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>追加后每次查询整体排序</h3>
+    </div>
+    <p class="ap-idea">addNum 只把数 push_back 进 vector，代价 O(1)；findMedian 时拷贝一份、整体排序、再按奇偶取中间那个或两个的平均值。写法最短、几乎不可能写错，但每次查询 O(n log n)，查询和插入都是 5×10⁴ 量级时必然超时。它的价值是先把「中位数定义」和奇偶两种取法确认清楚，再谈优化。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 addNum 为 O(1)、findMedian 为 O(n log n)，空间 O(n)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：追加后每次查询拷贝排序，addNum 时间 O(1)，findMedian 时间 O(n log n)
+class MedianFinder {
+    vector&lt;int&gt; data;
+public:
+    void addNum(int num) {
+        data.push_back(num);
+    }
+
+    double findMedian() {
+        vector&lt;int&gt; sorted = data;
+        sort(sorted.begin(), sorted.end());
+        int n = (int)sorted.size();
+        if (n % 2 == 1) return sorted[n / 2];
+        return (sorted[n / 2 - 1] + sorted[n / 2]) / 2.0;
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>保持有序数组 + 二分插入</h3>
+    </div>
+    <p class="ap-idea">维护一个始终有序的 vector，addNum 用 lower_bound 二分找到第一个不小于 num 的位置，再 insert 进去；findMedian 直接按下标取中间。查找是 O(log n)，但 insert 要把后面所有元素整体后移，仍是 O(n) 的搬移，总代价 O(n²) 量级，n = 5×10⁴ 时实际会 TLE。它的意义在于定位瓶颈：慢的不是「找位置」，而是「腾位置」。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 addNum 为 O(n)、findMedian 为 O(1)，空间 O(n)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：保持有序数组，二分找位置再插入，addNum 时间 O(n)，findMedian 时间 O(1)
+class MedianFinder {
+    vector&lt;int&gt; sorted;
+public:
+    void addNum(int num) {
+        // lower_bound 是 O(log n)，真正的代价在 insert 搬移后面的元素，仍是 O(n)
+        sorted.insert(lower_bound(sorted.begin(), sorted.end(), num), num);
+    }
+
+    double findMedian() {
+        int n = (int)sorted.size();
+        if (n % 2 == 1) return sorted[n / 2];
+        return (sorted[n / 2 - 1] + sorted[n / 2]) / 2.0;
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap3">
+    <div class="ap-head">
+      <span class="ap-no">解法 3</span>
+      <h3>大顶堆存小半 + 小顶堆存大半（推荐）</h3>
+    </div>
+    <p class="ap-idea">用大顶堆 low 存较小的一半（堆顶是这半边的最大值），小顶堆 high 存较大的一半（堆顶是这半边的最小值），并维持 low.size() 等于 high.size() 或恰好比它多 1。插入时先把 num 压进 low，再把 low 的堆顶倒进 high，最后在 high 比 low 大时倒回来；查询时 low 更大就返回 low.top()，否则返回两个堆顶的平均值。每次 addNum O(log n)，findMedian O(1)。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 addNum 为 O(log n)、findMedian 为 O(1)，空间 O(n)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法三：大顶堆存较小一半 + 小顶堆存较大一半，addNum 时间 O(log n)，findMedian 时间 O(1)
+class MedianFinder {
+    priority_queue&lt;int&gt; low;                              // 较小的一半，堆顶是这半边的最大值
+    priority_queue&lt;int, vector&lt;int&gt;, greater&lt;int&gt;&gt; high;  // 较大的一半，堆顶是这半边的最小值
+public:
+    void addNum(int num) {
+        low.push(num);          // 先无脑塞进小的一半
+        high.push(low.top());   // 再把 low 的最大值倒给 high，保证 low 里所有数都不大于 high 里的
+        low.pop();
+        if (high.size() &gt; low.size()) {   // 维持 low.size() 等于 high.size() 或比它多 1
+            low.push(high.top());
+            high.pop();
+        }
+    }
+
+    double findMedian() {
+        if (low.size() &gt; high.size()) return low.top();
+        return (low.top() + high.top()) / 2.0;
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">推荐双堆：addNum 四行、findMedian 两行，没有任何按大小分类讨论的分支，把「谁该放哪边」交给一次倒手解决；O(log n) 插入也正是面试官想看到的标准答案，两堆的大小不变量一旦说清，代码就自然写出来了。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>大小不变量必须固定成一种写法：让 low（较小的一半）的 size 等于 high 的 size 或比它多 1。若允许两侧相差 2，findMedian 就要写四种情况的分支，几乎必错。</li><li>别用「num 与 low.top() 比较来决定放哪边」：数量一失衡就要写完全对称的再平衡逻辑，很容易漏掉「刚插入就让某一侧多出 2 个」的情形。先 push 进 low 再倒一次是免判断的写法。</li><li>findMedian 里写成 (low.top() + high.top()) / 2 会做整数除法把 .5 截掉，必须 / 2.0 或乘 0.5，返回值类型是 double。</li><li>两个堆顶直接相加在数值接近 int 上限时会溢出；本题值域只有 ±10⁵ 所以安全，但值域一旦放大到 2³¹ 量级，必须先把其中一个转成 long long 再相加。</li><li>用有序数组方案时，lower_bound 返回的迭代器在 insert 触发扩容后会失效——标准库保证「把 lower_bound 的返回值直接当成 insert 的第一个实参」这种一次性写法是安全的（内部先算偏移再搬移），但如果你先把迭代器存进变量、insert 之后再解引用它，就是悬垂迭代器。</li><li>空数据流下 findMedian 没有定义（题目保证查询前至少 addNum 过一次），不要为它写 if (low.empty()) 分支，只会把推荐解写丑。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果要支持删除任意元素（滑动窗口中位数，480 题），双堆怎么改？→ 加一个哈希表记录「待删除」的元素，取堆顶前先把在待删表里的堆顶弹掉（延迟删除），同时额外维护两堆的有效元素个数。</li><li>如果元素值域很小（比如 0 到 100），能不能做到 O(1) 查询？→ 用计数数组加上一个指向中位数位置的指针，插入时把指针往相邻值移动，均摊 O(1)。</li><li>大量重复元素时怎么优化？→ 把「值 → 出现次数」压进哈希表，堆里只放不同的值，重复出现时只改计数，堆的规模从 n 降到「不同值个数」。</li><li>如果 findMedian 的调用次数远多于 addNum，会改变你的选择吗？→ 会：此时查询便宜比插入便宜更重要，有序数组（O(1) 查、O(n) 插）反而更划算；顺带一提，用 multiset 加双指针也能做到插入 O(log n)、查询 O(1)，但删除时要调整指针并处理迭代器失效，双堆是同样复杂度下代码量最小的方案。</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn" href="top-k-frequent-elements.html"><span>← 上一篇</span><b>前 K 个高频元素</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

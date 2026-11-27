@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>合并区间 Merge Intervals · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/array.html">普通数组</a>
+  <h1>合并区间 <span class="q-num">#56</span></h1>
+  <div class="q-meta"><span class="badge b-medium">中等</span><span class="q-en">Merge Intervals</span></div>
+  <div class="q-tags"><span class="tag">数组</span><span class="tag">排序</span><span class="tag">区间</span></div>
+  <p class="q-brief">给定 1 到 10⁴ 个闭区间 intervals[i] = [start, end]（0 ≤ start ≤ end ≤ 10⁴），把所有相交或首尾相接的区间合并，返回一组互不重叠、且并集与原集合完全相同的区间，顺序不限。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>关键在于「有序」：区间按左端点排好之后，能和当前区间合并的区间一定紧挨着它。因为后面的区间左端点只会更大，一旦某个区间的左端点越过了当前的右端点，后面所有区间更不可能接上。排序把「两两比较」的 O(n²) 直接压成「沿一条链走一遍」的 O(n)，这就是整个解法的全部价值。</p><p>「重叠」的判据不要写成 start1 &lt; start2 &amp;&amp; start2 &lt; end1 这种严格不等式：[1,2] 和 [2,3] 首尾相接，题目要求合并成 [1,3]。用 seg[0] &lt;= merged.back()[1] 这种闭区间写法，把相接和相交一次处理干净。这个细节是本题最容易 WA 的地方。</p><p>另一个视角是扫描线：把每个区间拆成「起点 +1、终点 −1」两个事件，按坐标排序后累加覆盖层数，层数由 0 变正的地方是一段的开头，由正归 0 的地方是结尾。它完全不需要「按左端点排序」这个前提，遇到「求被覆盖的总长度」「求最大重叠层数」时可以直接复用。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a><a href="#ap3">3</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>不排序，反复两两合并</h3>
+    </div>
+    <p class="ap-idea">把区间放进列表，每轮用双重循环检查所有区间对，能相交就并成一段、把被吸收的那个标记掉。一轮结束若发生过合并，就带着新列表再来一轮，直到某一轮一次合并都没有，此时列表里不可能还有相交的区间。正确但笨重，存在的意义是让你看清「排序省掉的到底是什么」。</p>
+    <p class="ap-cx"><span>复杂度</span>时间最坏 O(n³)（每轮 O(n²)，最多 n 轮），空间 O(n)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：不排序，反复两两合并直到稳定，时间最坏 O(n³)，空间 O(n)
+class Solution {
+public:
+    vector&lt;vector&lt;int&gt;&gt; merge(vector&lt;vector&lt;int&gt;&gt;&amp; intervals) {
+        vector&lt;vector&lt;int&gt;&gt; cur = intervals;
+        bool mergedAny = true;
+        while (mergedAny) {
+            mergedAny = false;
+            vector&lt;vector&lt;int&gt;&gt; next;
+            vector&lt;bool&gt; absorbed(cur.size(), false);
+            for (size_t i = 0; i &lt; cur.size(); ++i) {
+                if (absorbed[i]) {
+                    continue;
+                }
+                int lo = cur[i][0];
+                int hi = cur[i][1];
+                for (size_t j = i + 1; j &lt; cur.size(); ++j) {
+                    if (absorbed[j]) {
+                        continue;
+                    }
+                    if (cur[j][0] &lt;= hi &amp;&amp; lo &lt;= cur[j][1]) {   // 相交或首尾相接
+                        lo = min(lo, cur[j][0]);
+                        hi = max(hi, cur[j][1]);
+                        absorbed[j] = true;
+                        mergedAny = true;
+                    }
+                }
+                next.push_back({lo, hi});
+            }
+            cur.swap(next);
+        }
+        sort(cur.begin(), cur.end());        // 输出按左端点升序，与题目示例一致
+        return cur;
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>扫描线：端点事件排序</h3>
+    </div>
+    <p class="ap-idea">把每个区间拆成两个事件 (start, +1) 和 (end, −1)，全部塞进数组按坐标排序，同一坐标上必须让起点排在终点前面（否则 [1,2] 和 [2,3] 会在 2 这个点上被切断）。然后顺序扫描，维护当前覆盖层数 depth：depth 从 0 变正时记下左端，从正归 0 时结算一段。思路与「按左端点排序」完全不同，且天然支持统计覆盖长度。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n log n)，空间 O(n)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：扫描线，把区间拆成端点事件，时间 O(n log n)，空间 O(n)
+class Solution {
+public:
+    vector&lt;vector&lt;int&gt;&gt; merge(vector&lt;vector&lt;int&gt;&gt;&amp; intervals) {
+        // first 是坐标，second 是事件类型：0 表示起点，1 表示终点
+        vector&lt;pair&lt;int, int&gt;&gt; events;
+        events.reserve(intervals.size() * 2);
+        for (auto&amp; seg : intervals) {
+            events.push_back({seg[0], 0});
+            events.push_back({seg[1], 1});
+        }
+        // 同一坐标上起点排在终点之前，否则 [1,2] 与 [2,3] 会在坐标 2 处被切断
+        sort(events.begin(), events.end());
+
+        vector&lt;vector&lt;int&gt;&gt; merged;
+        int depth = 0;                       // 当前位置被多少个区间覆盖
+        int start = 0;
+        for (auto&amp; ev : events) {
+            if (ev.second == 0) {
+                if (depth == 0) {
+                    start = ev.first;        // 覆盖层数由 0 变正，一段合并区间开始
+                }
+                ++depth;
+            } else {
+                --depth;
+                if (depth == 0) {
+                    merged.push_back({start, ev.first});
+                }
+            }
+        }
+        return merged;
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap3">
+    <div class="ap-head">
+      <span class="ap-no">解法 3</span>
+      <h3>排序 + 一次扫描（推荐）</h3>
+    </div>
+    <p class="ap-idea">先按左端点升序排序。维护结果数组 merged：当前区间左端点若不大于 merged 末尾区间的右端点，说明两者接得上，把末尾右端点更新为两者的较大值；否则当前区间自成一段直接 push。每个区间只进出一次，总代价由排序决定。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n log n)，空间 O(log n)（排序的递归栈，不计返回结果）</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法三：按左端点排序后一次扫描，时间 O(n log n)，空间 O(log n)
+class Solution {
+public:
+    vector&lt;vector&lt;int&gt;&gt; merge(vector&lt;vector&lt;int&gt;&gt;&amp; intervals) {
+        sort(intervals.begin(), intervals.end());   // pair 式比较，先比左端点
+        vector&lt;vector&lt;int&gt;&gt; merged;
+        for (auto&amp; seg : intervals) {
+            // 左端点没越过上一段的右端点，说明接得上，直接延长上一段
+            if (!merged.empty() &amp;&amp; seg[0] &lt;= merged.back()[1]) {
+                merged.back()[1] = max(merged.back()[1], seg[1]);
+            } else {
+                merged.push_back(seg);
+            }
+        }
+        return merged;
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">排序 + 一次扫描：核心判断只有一句 seg[0] &lt;= merged.back()[1]，其余全是 push_back 和一次 max，没有嵌套循环，也不需要「合并完再回头检查」。两分钟能默写完，并且每一步都能对着图讲清楚。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>重叠判据用了严格小于：写成 seg[0] &lt; merged.back()[1] 时，[1,2] 和 [2,3] 不会被合并，输出成了两段，而正确答案是 [1,3]。</li><li>合并时忘了取 max：写成 merged.back()[1] = seg[1] 时，[1,10] 后面跟一个 [2,3] 会把右端点改小成 3，后续所有判断随之崩溃。</li><li>边遍历入参 intervals 边往它里面 push_back，迭代器失效且新元素会被重复处理；一定要单独开一个 merged 数组，不要原地扩容。</li><li>扫描线版本把同一坐标上的终点排在起点之前：[1,2]、[2,3] 会在坐标 2 处被切成两段，必须让起点先处理（把起点事件的类型编号取得比终点小，pair 默认按第一、第二关键字升序）。</li><li>第一个区间入账时 merged 还是空的，直接 merged.back() 是未定义行为；判断里必须写成 !merged.empty() &amp;&amp; seg[0] &lt;= merged.back()[1]，两个条件的顺序不能反（&amp;&amp; 短路是唯一的保护）。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果区间是开区间 (start, end)，合并规则怎么改？（判据从 &lt;= 变成 &lt;，相接不再算重叠）</li><li>如果要求返回被这些区间覆盖的总长度，而不是区间列表，怎么写？（扫描线统计每两个相邻事件之间的长度，注意相接处的贡献是 0）</li><li>如果要往一个已排好序的无重叠区间列表里插入一个新区间（LeetCode 57），这段代码怎么复用？</li><li>如果坐标范围很小（比如 ≤ 10⁶）而区间数到 10⁶，能不能做到 O(n + V)？（用差分数组还原覆盖层数）</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn" href="maximum-subarray.html"><span>← 上一篇</span><b>最大子数组和</b></a><a class="pn pn-next" href="rotate-array.html"><span>下一篇 →</span><b>轮转数组</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

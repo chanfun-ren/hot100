@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>只出现一次的数字 Single Number · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/tricks.html">技巧</a>
+  <h1>只出现一次的数字 <span class="q-num">#136</span></h1>
+  <div class="q-meta"><span class="badge b-easy">简单</span><span class="q-en">Single Number</span></div>
+  <div class="q-tags"><span class="tag">位运算</span><span class="tag">数组</span><span class="tag">异或</span></div>
+  <p class="q-brief">给定非空整数数组 nums，除某个元素只出现一次外，其余每个元素都恰好出现两次，找出这个只出现一次的元素。n 最大 3×10⁴，元素值在 −3×10⁴ 到 3×10⁴ 之间（含负数），答案保证唯一；进阶要求是线性时间且只用常数级额外空间。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>题眼是「恰好出现两次」而不是「找重复」。出现两次意味着两次出现可以被某种运算互相抵消掉，于是问题从「统计频次」变成了「找一个能自我抵消的运算」。整数上满足 a ⊕ a = 0、a ⊕ 0 = a 的运算就是异或，把整个数组异或起来，所有成对的元素自动归零，剩下来的正是落单那个。</p><p>异或还满足交换律和结合律，所以完全不用管谁和谁配对，也不需要排序或建表去「人为制造配对」。「与顺序无关」这一点是把 O(n log n) 压到 O(n)、把 O(n) 空间压到 O(1) 的根本原因——面试时能讲出这一层，比背下三行代码有价值得多。</p><p>反过来推：如果题目改成「其余元素出现三次」，异或就不成立了（a ⊕ a ⊕ a = a ≠ 0），这时要换成按位统计 1 的个数再对 3 取模。所以「抵消」这个思路能不能用，取决于重复次数能不能被运算的单位元整除。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a><a href="#ap3">3</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>排序后两两比较</h3>
+    </div>
+    <p class="ap-idea">先把数组排序，相同的元素必然相邻，然后以步长 2 扫描：nums[0] 与 nums[1] 比、nums[2] 与 nums[3] 比，第一对不相等的左侧元素就是落单的；如果一路都成对，说明落单的是最后一个元素（n 为奇数，最后一个没有配对对象）。成立的原因是排序把「值相等」变成了「位置相邻」，代价是 O(n log n) 的时间，还修改了输入数组。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n log n)，空间 O(log n)（std::sort 的递归栈）</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：排序后两两比较，时间 O(n log n)，空间 O(log n)
+class Solution {
+public:
+    int singleNumber(vector&lt;int&gt;&amp; nums) {
+        sort(nums.begin(), nums.end());
+        // 排序后相同元素一定相邻，步长 2 扫描，第一个不成对的就是答案
+        for (int i = 0; i + 1 &lt; (int)nums.size(); i += 2) {
+            if (nums[i] != nums[i + 1]) {
+                return nums[i];
+            }
+        }
+        return nums.back();   // 前面全都成对，落单的是最后一个元素
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>哈希集合成对抵消</h3>
+    </div>
+    <p class="ap-idea">维护一个集合：遇到没见过的元素就插入，遇到已经存在的元素就把它删掉。因为每个值最多出现两次，插入和删除一定成对发生，遍历结束后集合里只剩下那个只出现一次的值。思路是「用空间换掉排序」，时间降到 O(n)，但要额外 O(n) 的空间；写的时候注意删除操作不能漏，否则退化成单纯去重，最后集合里会剩一堆元素。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(n)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：哈希集合成对抵消，时间 O(n)，空间 O(n)
+class Solution {
+public:
+    int singleNumber(vector&lt;int&gt;&amp; nums) {
+        unordered_set&lt;int&gt; unpaired;
+        for (int value : nums) {
+            if (unpaired.count(value)) {
+                unpaired.erase(value);      // 第二次见到，两个一起消掉
+            } else {
+                unpaired.insert(value);
+            }
+        }
+        return *unpaired.begin();           // 抵消完只剩落单的那个
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap3">
+    <div class="ap-head">
+      <span class="ap-no">解法 3</span>
+      <h3>按位异或（推荐）</h3>
+    </div>
+    <p class="ap-idea">把一个累加器初始化为 0，依次异或数组中的每个元素。异或满足交换律和结合律，所以整个表达式等价于「每个出现两次的元素异或两次得 0」，最终累加器里只剩下出现一次的那个值。既不需要排序也不需要额外容器，负数同样适用，因为异或是对补码的每一位独立运算，不涉及符号位判断和溢出。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(1)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法三：按位异或，时间 O(n)，空间 O(1)
+class Solution {
+public:
+    int singleNumber(vector&lt;int&gt;&amp; nums) {
+        int result = 0;                     // 0 是异或的单位元
+        for (int value : nums) {
+            result ^= value;                // a ^ a = 0，成对的元素自己抵消掉
+        }
+        return result;
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">异或版是这道题的标准答案：一个初值 0 的累加器加一个循环，没有分支、没有额外容器、不会溢出，而且「成对抵消」的图像一句话就能讲清。面试里先花十秒说明 a ⊕ a = 0 与交换律，再写这三行，比先写哈希表再优化要显得更懂这道题。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>排序版的循环条件必须是 i + 1 &lt; n，不能写 i &lt; n：n 是奇数，最后一个元素没有配对对象，写 i &lt; n 会让 nums[i + 1] 在下标 n 处越界（[1,2,2] 上就能复现）。循环结束后补一句 return nums.back() 才是完整的。</li><li>排序版的步长是 2 不是 1：成对元素在排序后占据的是下标 2i 与 2i+1，若写成 i += 1，[2,2,3] 会在 i = 1 处比出 2 与 3 不相等、把 2 当成答案返回，而正确答案是 3。</li><li>异或累加器的初值写 0，不要写 nums[0] 再从下标 1 开始循环：虽然结果一样，但一旦循环边界写错（比如从 0 开始）nums[0] 就会被异或两次而凭空消失。0 是异或的单位元，无论数组多长都成立，是最不容易写错的形式。</li><li>哈希集合版判断完存在性后必须 erase：只写 count 不写 erase 相当于把数组去重了，最后集合里剩下的元素个数是「不同值的个数」，取 begin() 大概率不是答案。</li><li>不要用「2 × 不同元素之和 − 数组总和」这种求和公式：一是元素可以为负，思路虽然对但可读性差；二是它把「恰好出现两次」硬编码进了公式，题目一变就全废，而异或的思路可以直接推广。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果其余元素都出现三次、只有一个出现一次（LeetCode 137），异或怎么改？（统计每个二进制位上 1 的个数并对 3 取模，或者用两个变量模拟三进制状态机）</li><li>如果有两个元素各出现一次、其余都成对出现（LeetCode 260），怎么用 O(1) 空间找出来？（全体异或得到 x ⊕ y，取出最低位的 1 作为分组依据，把数组分成两组分别异或）</li><li>为什么加法或普通哈希计数做不到 O(1) 空间，而异或可以？（异或的逆运算就是它自己，所以「见证即抵消」；加法需要记住次数才可逆）</li><li>如果数组元素是 long long 甚至大整数、字符串，这个解法还成立吗？（按位异或对任何定长整型都成立；字符串要先做哈希，但哈希碰撞会让答案不再保证正确）</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn pn-next" href="majority-element.html"><span>下一篇 →</span><b>多数元素</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

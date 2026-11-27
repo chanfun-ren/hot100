@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>搜索旋转排序数组 Search in Rotated Sorted Array · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/binary-search.html">二分查找</a>
+  <h1>搜索旋转排序数组 <span class="q-num">#33</span></h1>
+  <div class="q-meta"><span class="badge b-medium">中等</span><span class="q-en">Search in Rotated Sorted Array</span></div>
+  <div class="q-tags"><span class="tag">数组</span><span class="tag">二分查找</span></div>
+  <p class="q-brief">nums 是一个升序且元素互不相同的整数数组，在某个未知下标处被旋转过（例如 [0,1,2,4,5,6,7] 可能变成 [4,5,6,7,0,1,2]）。给定 target，返回它在数组中的下标，不存在则返回 -1，要求算法复杂度为 O(log n)。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>看到「有序数组 + 要求 O(log n)」，就该条件反射地想到二分。麻烦在于数组被旋转过，整体不再单调，nums[mid] 和 target 直接比大小会指错方向。</p><p>关键观察是：从任意位置把旋转数组切成两半，至少有一半仍然是严格递增的。于是二分时先判断「哪一半有序」，只要 target 落在那个有序区间的值域里就收缩到这一半，否则一定在另一半。每次区间减半，复杂度稳稳回到 O(log n)。</p><p>判断哪一半有序只需要一个比较：nums[lo] &lt;= nums[mid] 成立，说明 [lo, mid] 这一段没有被旋转点打断，是升序的；否则旋转点就在这一段里，从而 [mid, hi] 才是升序的那半。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a><a href="#ap3">3</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>线性扫描</h3>
+    </div>
+    <p class="ap-idea">从左到右逐个比较，第一个等于 target 的下标就是答案。旋转只是打乱了顺序，并没有破坏「元素互不相同」这个前提，所以命中即唯一，不存在还要找最左位置的问题。缺点是完全没有利用有序性，n 到 5000 时几千次比较虽能过，但面试官要的是 O(log n)，它只能当开场铺垫。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(1)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：线性扫描，时间 O(n)，空间 O(1)
+class Solution {
+public:
+    int search(vector&lt;int&gt;&amp; nums, int target) {
+        for (int i = 0; i &lt; (int)nums.size(); ++i) {
+            if (nums[i] == target) {
+                return i;
+            }
+        }
+        return -1;
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>两次二分：先定位旋转点再标准二分</h3>
+    </div>
+    <p class="ap-idea">先用「找最小值」的二分求出旋转点 pivot，此时 [0, pivot-1] 与 [pivot, n-1] 各自升序。再用末尾元素 nums[n-1] 判断 target 属于哪一段：比末尾还大就只可能落在左段，否则落在右段。最后在一段纯有序数组上做教科书二分。思路清晰、容易写对，代价是要跑两趟二分，且「哪段」这个判断多了一个分支。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(log n)（两次二分），空间 O(1)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：先二分找旋转点，再在对应的有序段里标准二分，时间 O(log n)，空间 O(1)
+class Solution {
+public:
+    int search(vector&lt;int&gt;&amp; nums, int target) {
+        int n = (int)nums.size();
+        int lo = 0, hi = n - 1;
+        while (lo &lt; hi) {                       // 找最小值下标，也就是旋转点
+            int mid = lo + (hi - lo) / 2;
+            if (nums[mid] &gt; nums[hi]) lo = mid + 1;
+            else hi = mid;
+        }
+        int pivot = lo;
+        int left = 0, right = n - 1;
+        if (target &gt; nums[n - 1]) right = pivot - 1;  // 比末尾还大，只可能在左段
+        else left = pivot;                            // 否则落在右段 [pivot, n-1]
+        while (left &lt;= right) {
+            int mid = left + (right - left) / 2;
+            if (nums[mid] == target) return mid;
+            if (nums[mid] &lt; target) left = mid + 1;
+            else right = mid - 1;
+        }
+        return -1;
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap3">
+    <div class="ap-head">
+      <span class="ap-no">解法 3</span>
+      <h3>一次二分判断有序半边（推荐）</h3>
+    </div>
+    <p class="ap-idea">只跑一趟二分：算出 mid 后先看 nums[lo] &lt;= nums[mid] 是否成立，成立说明左半段 [lo, mid] 升序，此时若 nums[lo] &lt;= target &amp;&amp; target &lt; nums[mid] 就收缩到左半，否则去右半；不成立则右半段 [mid, hi] 升序，若 nums[mid] &lt; target &amp;&amp; target &lt;= nums[hi] 就收缩到右半，否则去左半。所有情况都在同一个 while 里处理完，不需要先找旋转点，也不需要拼接区间。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(log n)，空间 O(1)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法三：一次二分，每步先判断哪一半有序，再决定收缩方向，时间 O(log n)，空间 O(1)
+class Solution {
+public:
+    int search(vector&lt;int&gt;&amp; nums, int target) {
+        int lo = 0, hi = (int)nums.size() - 1;
+        while (lo &lt;= hi) {
+            int mid = lo + (hi - lo) / 2;
+            if (nums[mid] == target) return mid;
+            if (nums[lo] &lt;= nums[mid]) {            // 左半 [lo, mid] 有序
+                if (nums[lo] &lt;= target &amp;&amp; target &lt; nums[mid]) hi = mid - 1;
+                else lo = mid + 1;
+            } else {                                // 右半 [mid, hi] 有序
+                if (nums[mid] &lt; target &amp;&amp; target &lt;= nums[hi]) lo = mid + 1;
+                else hi = mid - 1;
+            }
+        }
+        return -1;
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">推荐第三种单趟二分：没有辅助数组、没有二次搜索，用 nums[lo] &lt;= nums[mid] 这一个判断就把局面拆成「左半有序 / 右半有序」两种，代码只有十行出头，边界条件也都能背下来，是面试现场最稳的写法。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>循环条件要用 lo &lt;= hi（闭区间二分），命中后立即 return。写成 lo &lt; hi 再在循环外补一次判断，单元素数组很容易漏掉。</li><li>判断左半有序必须写 nums[lo] &lt;= nums[mid]，等号不能丢：区间只剩两个元素时 lo == mid，写成严格小于会把有序的左半误判成无序，方向直接反掉。</li><li>内层的值域判断要写全 nums[lo] &lt;= target &amp;&amp; target &lt; nums[mid]，漏掉左边的等号会漏解 target 正好等于 nums[lo] 的情况；右半同理要写 target &lt;= nums[hi]。</li><li>本题保证元素互不相同。如果允许重复元素（LeetCode 81），nums[lo] == nums[mid] == nums[hi] 时无法判断哪边有序，只能把 lo 右移一格退化处理，最坏会到 O(n)。</li><li>找不到时返回 -1 而不是 0；另外 nums.size() 是 size_t，直接参与减法会在空数组时下溢，先转成 int 再用。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果数组允许重复元素（LeetCode 81），三分相等时你打算怎么处理？复杂度最坏会变成多少？</li><li>如果要返回 target 第一次出现的下标而不是任意一个，二分该怎么改？</li><li>如果数组是「先升后降」的山脉数组而不是旋转数组，二分框架还能套用吗？判断条件要换成什么？</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn" href="search-insert-position.html"><span>← 上一篇</span><b>搜索插入位置</b></a><a class="pn pn-next" href="find-first-and-last-position-of-element-in-sorted-array.html"><span>下一篇 →</span><b>在排序数组中查找元素的第一个和最后一个位置</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

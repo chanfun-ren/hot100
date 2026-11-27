@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>合并 K 个升序链表 Merge k Sorted Lists · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/linked-list.html">链表</a>
+  <h1>合并 K 个升序链表 <span class="q-num">#23</span></h1>
+  <div class="q-meta"><span class="badge b-hard">困难</span><span class="q-en">Merge k Sorted Lists</span></div>
+  <div class="q-tags"><span class="tag">链表</span><span class="tag">堆</span><span class="tag">分治</span><span class="tag">归并</span></div>
+  <p class="q-brief">给定 k 条升序单链表，lists[i] 是第 i 条链的头节点，把它们合并成一条升序链表并返回。k 在 [0, 10⁴] 内，每条链长度不超过 500，所有链表的节点总数 N 不超过 10⁴，节点值在 −10⁴ 到 10⁴ 之间；链表可能为空，允许重复值。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>k 路归并的本质是「每次从 k 个候选头里挑最小的」。k = 2 时比较两个头就够了，k 大时每次线性扫 k 个头，总代价 O(N·k)，这就是朴素解。所有优化都在把「选最小」这一步从 O(k) 降下来：要么用堆做到 O(log k)，要么用分治把 k 条链组织成一棵合并树，让每条链只被合并 log k 次。</p><p>分治的视角：第一轮把 k 条链两两配对合并，剩 k/2 条；第二轮再两两合并，剩 k/4 条；总共 log k 轮，每轮所有节点恰好被访问一次，于是 O(N log k)。它把 21 题的 mergeTwoLists 当成积木，不引入新数据结构，额外空间只有几个下标变量。</p><p>堆的视角更适合「流式」场景：堆里始终只放 k 个候选（每条链当前最靠前的那个），弹出最小、接到结果尾部、再把它的后继压回去。代码里连 merge 辅助函数都不需要，只剩一个 while，所以它是面试里最容易默写、也最容易讲清楚的版本；代价是 O(k) 的堆空间，k 到 10⁴ 时依然很轻。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a><a href="#ap3">3</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>顺序两两合并</h3>
+    </div>
+    <p class="ap-idea">维护一个已合并的结果链，初始为空；依次把 lists[0]、lists[1] 直到 lists[k−1] 与结果合并。实现最简单，直接复用 21 题的 mergeTwoLists 即可；但结果链越滚越长，第 i 次合并要扫过前面已经积累的 i 条链，总代价最坏 O(N·k)，k 和 N 都是 10⁴ 时会到 10⁸ 量级，属于能过但很勉强的写法。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(N·k)，空间 O(1)（不计返回的链表）</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：顺序两两合并，时间 O(N·k)，空间 O(1)（不计结果）
+class Solution {
+public:
+    ListNode* mergeKLists(vector&lt;ListNode*&gt;&amp; lists) {
+        ListNode* merged = nullptr;
+        for (ListNode* head : lists) {
+            merged = merge(merged, head);
+        }
+        return merged;
+    }
+private:
+    ListNode* merge(ListNode* a, ListNode* b) {
+        ListNode dummy(0);
+        ListNode* tail = &amp;dummy;
+        while (a &amp;&amp; b) {
+            if (a-&gt;val &lt;= b-&gt;val) { tail-&gt;next = a; a = a-&gt;next; }
+            else { tail-&gt;next = b; b = b-&gt;next; }
+            tail = tail-&gt;next;
+        }
+        tail-&gt;next = a ? a : b;   // 剩余整段直接挂上
+        return dummy.next;
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>分治两两合并</h3>
+    </div>
+    <p class="ap-idea">把 k 条链看成数组，第一轮合并 (0,1)、(2,3)、(4,5)，第二轮合并 (0,2)、(4,6)，每轮链表数量减半，共 log k 轮。每一轮所有节点都被访问一次，所以总时间 O(N log k)；合并过程直接改 next 指针，不新建节点，额外空间只有循环变量。写的时候注意内层步长是 2·step，否则同一条链会被合并两次。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(N log k)，空间 O(1)（不计返回的链表）</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：分治两两合并，时间 O(N log k)，空间 O(1)（不计结果）
+class Solution {
+public:
+    ListNode* mergeKLists(vector&lt;ListNode*&gt;&amp; lists) {
+        if (lists.empty()) return nullptr;
+        int k = (int)lists.size();
+        // 每轮把相邻的两条合成一条，链表总数减半，共 log k 轮
+        for (int step = 1; step &lt; k; step *= 2) {
+            for (int i = 0; i + step &lt; k; i += 2 * step) {
+                lists[i] = merge(lists[i], lists[i + step]);
+            }
+        }
+        return lists[0];
+    }
+private:
+    ListNode* merge(ListNode* a, ListNode* b) {
+        ListNode dummy(0);
+        ListNode* tail = &amp;dummy;
+        while (a &amp;&amp; b) {
+            // 相等时取 a，合并结果稳定
+            if (a-&gt;val &lt;= b-&gt;val) { tail-&gt;next = a; a = a-&gt;next; }
+            else { tail-&gt;next = b; b = b-&gt;next; }
+            tail = tail-&gt;next;
+        }
+        tail-&gt;next = a ? a : b;
+        return dummy.next;
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap3">
+    <div class="ap-head">
+      <span class="ap-no">解法 3</span>
+      <h3>最小堆（推荐）</h3>
+    </div>
+    <p class="ap-idea">把每条链的第一个节点放进小顶堆（空链跳过），然后循环：弹出堆顶接到结果尾部，如果它有后继就把后继压入堆。堆里最多 k 个元素，每次进出 O(log k)，每个节点恰好进出堆各一次，总时间 O(N log k)。代码只有一个 while，没有 merge 辅助函数，边界（k = 0、空链表）都被 heap.empty() 和入堆前的 if 覆盖。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(N log k)，空间 O(k)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法三：最小堆每轮取堆顶，时间 O(N log k)，空间 O(k)
+class Solution {
+public:
+    ListNode* mergeKLists(vector&lt;ListNode*&gt;&amp; lists) {
+        // priority_queue 默认大顶堆，比较器写成 &gt; 才是小顶堆
+        auto cmp = [](ListNode* a, ListNode* b) { return a-&gt;val &gt; b-&gt;val; };
+        priority_queue&lt;ListNode*, vector&lt;ListNode*&gt;, decltype(cmp)&gt; heap(cmp);
+        for (ListNode* head : lists) {
+            if (head) heap.push(head);   // 空链表不能入堆，否则会解引用空指针
+        }
+        ListNode dummy(0);
+        ListNode* tail = &amp;dummy;
+        while (!heap.empty()) {
+            ListNode* node = heap.top();
+            heap.pop();
+            tail-&gt;next = node;          // 复用一个原节点
+            tail = node;
+            if (node-&gt;next) heap.push(node-&gt;next);   // 同一条链的下一个候选入堆
+        }
+        return dummy.next;
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">最小堆：把「每次取 k 个候选里最小的」这句话直接翻译成 priority_queue，代码只有一个 while、没有递归也没有辅助合并函数，边界还全是免费的；O(k) 的堆空间在 k ≤ 10⁴ 时毫无压力。分治是额外空间 O(1) 的等价方案，如果面试官追问空间再补上。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>最小堆的比较器写反：priority_queue 默认是大顶堆，必须写 a-&gt;val &gt; b-&gt;val 才是小顶堆；写成 &lt; 会每次弹出最大值，结果整体倒序，而且程序不崩，非常难靠肉眼发现。</li><li>把为空链表头也 push 进堆：[[], []] 或 [nullptr] 这类输入会在 heap.top()-&gt;val 处解引用空指针；入堆前必须判断 if (head)。</li><li>弹出节点后忘记把 node-&gt;next 压回堆：每条链只会贡献第一个节点，结果直接丢数据，而且丢得很隐蔽。</li><li>分治里内层步长写成 i += step：同一条链会被重复合并，节点被接两次，结果要么成环要么丢节点；正确写法是 i += 2 * step，且循环条件是 i + step &lt; k。</li><li>顺序合并的复杂度是 O(N·k) 而不是 O(N)：N = k = 10⁴ 时约 10⁸ 次操作，LeetCode 上勉强能过，所以别用「它超时了」来论证它不好，要用复杂度说话。</li><li>堆里存的是节点指针、比较的是 val，合并过程会改写 next，但这不影响堆的正确性；反过来如果堆里存的是值，弹出后就没法接回原节点了。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果 k 条链长度极不均衡（一条 10⁴ 个节点，其余全是空链），堆和分治谁更快？为什么两者复杂度都是 O(N log k)，实际常数却差很多？</li><li>如果这些链表是流式到达的、无法一次性拿到全部 k 条，堆方案要怎么改？分治还能用吗？</li><li>相等元素在堆里的弹出顺序由堆的内部结构决定，这对结果的稳定性有影响吗？如果需要严格稳定，比较器还要加什么？</li><li>外部排序里的多路归并为什么普遍用堆而不是两两分治？（内存只装得下 k 个块的头节点，堆是能在 O(k) 内存里完成 k 路选择的结构）</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn" href="sort-list.html"><span>← 上一篇</span><b>排序链表</b></a><a class="pn pn-next" href="reverse-nodes-in-k-group.html"><span>下一篇 →</span><b>K 个一组翻转链表</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

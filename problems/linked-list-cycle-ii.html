@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>环形链表 II Linked List Cycle II · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/linked-list.html">链表</a>
+  <h1>环形链表 II <span class="q-num">#142</span></h1>
+  <div class="q-meta"><span class="badge b-medium">中等</span><span class="q-en">Linked List Cycle II</span></div>
+  <div class="q-tags"><span class="tag">链表</span><span class="tag">双指针</span><span class="tag">数学</span></div>
+  <p class="q-brief">给定单链表头节点 head，如果链中有环，返回环的入口节点（第一个被第二次访问的节点），没有环返回 nullptr。pos 表示尾节点连到的下标，只用于构造测试数据，不会传进函数。节点数在 [0, 10⁴] 内，进阶要求 O(1) 额外空间。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>142 比 141 多问了一句「入口在哪」。用哈希集合的话答案是免费的：第一个重复出现的节点就是入口。但 141 已经能用 O(1) 空间判出有没有环，面试官自然会追问：能不能还是 O(1) 空间，把入口也定位出来？</p><p>把快慢指针的相遇点当成已知条件，做一次代数。设 head 到入口的距离为 a，入口到相遇点为 b，相遇点绕回入口为 c，环长 L = b + c。相遇时 slow 走了 a + b；fast 走了 a + b + kL，也就是多绕了 k 整圈。由 2(a + b) = a + b + kL 得 a + b = kL，于是 a = (k − 1)L + c。</p><p>把 a = (k − 1)L + c 翻译成人话：从 head 走 a 步到达入口；从相遇点走 c 步也到达入口，多出来的 (k − 1)L 只是绕整圈，落点不变。所以相遇之后让一个指针回到 head、另一个留在相遇点，两者同速前进，第一次重合的位置就是入口——整个第二阶段不需要知道 a、c、L 的具体数值。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>哈希集合</h3>
+    </div>
+    <p class="ap-idea">沿 next 遍历，把节点地址放进哈希集合；第一个插入失败的节点就是被第二次访问的节点，也就是环的入口；走到 nullptr 说明无环。逻辑和 141 完全一致，只是把「返回 true」换成「返回这个节点」，正确性无懈可击，代价是 O(n) 额外空间，而且空间会随链表长度线性增长。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(n)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：哈希集合，第一个重复出现的节点就是入环点，时间 O(n)，空间 O(n)
+class Solution {
+public:
+    ListNode *detectCycle(ListNode *head) {
+        unordered_set&lt;ListNode*&gt; visited;
+        for (ListNode* node = head; node; node = node-&gt;next) {
+            // 第二次到访的节点，正是环的入口
+            if (!visited.insert(node).second) return node;
+        }
+        return nullptr;
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>快慢指针两阶段（Floyd，推荐）</h3>
+    </div>
+    <p class="ap-idea">第一阶段 slow 一步、fast 两步找相遇点；如果 fast 走到空说明无环，直接返回 nullptr。第二阶段把 slow 留在相遇点，另起一个指针从 head 出发，两者每次一步，重合处就是入口。第一阶段 O(a + b)，第二阶段 O(a + c)，合计仍是一次线性扫描，而且只用了两个指针。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(1)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：快慢指针两阶段（Floyd），时间 O(n)，空间 O(1)
+class Solution {
+public:
+    ListNode *detectCycle(ListNode *head) {
+        ListNode* slow = head;
+        ListNode* fast = head;
+        while (fast &amp;&amp; fast-&gt;next) {
+            slow = slow-&gt;next;
+            fast = fast-&gt;next-&gt;next;
+            if (slow == fast) {
+                // 已证 a = (k-1)L + c：从 head 与相遇点同速走，必在入口重合
+                ListNode* entry = head;
+                while (entry != slow) {
+                    entry = entry-&gt;next;
+                    slow = slow-&gt;next;   // slow 留在相遇点，不能重置
+                }
+                return entry;
+            }
+        }
+        return nullptr;
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">快慢指针两阶段：第一阶段判环、第二阶段定位，全程两个指针；第二阶段连长度和步数都不用算，只靠 a = (k − 1)L + c 这一个等式，是 142 的标准答案。能把这段推导讲清楚，比背代码更能证明你真的懂 Floyd。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>第二阶段不要重置 slow：slow 必须留在相遇点，它是「再走 c 步到入口」的起点。把 slow 挪回 head 会让两个指针始终同步、永远重合不了，是这道题最常见的错法。</li><li>无环时第一阶段是靠 fast 或 fast-&gt;next 变成空才退出循环的，退出后必须返回 nullptr；如果在循环里顺手 return head，无环用例就全错了。</li><li>循环条件只写 fast 漏掉 fast-&gt;next，会在「长度刚好是偶数」的无环链上解引用空指针；两个条件缺一不可。</li><li>相遇点不等于入口：相遇点由 a、b 的具体取值决定，把第一阶段相遇的位置直接当答案，只有 a == c 的少数巧合才碰巧正确。</li><li>循环里先移动再比较；若把比较写在移动之前，初始 slow == fast 会立刻误判成「在 head 相遇」。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果还要返回环的长度，怎么在 O(1) 空间里顺手算出来？（相遇后固定一个指针，另一个绕一圈，步数即环长；再和入口位置拼起来）</li><li>为什么第二阶段两个指针一定在入口相遇，而不是在环上的其他位置？请用 a = (k − 1)L + c 解释 k 的取值不影响结论。</li><li>如果节点数到 10⁷ 且要求严格 O(1) 空间、又不许改链表，快慢指针有问题吗？（没问题，时间仍是线性的，但常数因子和缓存不友好会比哈希集合更明显）</li><li>287 题「寻找重复数」为什么能用同一套快慢指针？（把下标 i 到 nums[i] 看成一条边，数组长度有限，重复值必然构成入环点）</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn" href="copy-list-with-random-pointer.html"><span>← 上一篇</span><b>随机链表的复制</b></a><a class="pn pn-next" href="lru-cache.html"><span>下一篇 →</span><b>LRU 缓存</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

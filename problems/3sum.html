@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>三数之和 3Sum · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/two-pointers.html">双指针</a>
+  <h1>三数之和 <span class="q-num">#15</span></h1>
+  <div class="q-meta"><span class="badge b-medium">中等</span><span class="q-en">3Sum</span></div>
+  <div class="q-tags"><span class="tag">数组</span><span class="tag">双指针</span><span class="tag">排序</span><span class="tag">去重</span></div>
+  <p class="q-brief">给定长度 3 ~ 3000 的整数数组 nums（元素范围 -10⁵ ~ 10⁵，可能大量重复），找出所有满足 a + b + c = 0 的三元组 (a, b, c)。同一个三元组（值相同、下标不同）只能出现一次，三元组内部顺序与答案整体顺序都不限。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>这题真正难的是去重而不是求和。只要先把数组排序，相等元素就变成相邻元素：固定第一个数时跳过 nums[i] == nums[i-1]，找到一组解后跳过与当前 left、right 相同的值，去重就从「用 set 存三元组再删」的额外空间，缩成两行 while 就能做完。</p><p>排序还送第二个好处：当第一个数固定为 nums[i]、要在它右边找两数之和为 -nums[i] 时，数组已经单调，双指针 O(n) 就能扫完。整体是排序 O(n log n) 加 n 次双指针 O(n²)，而且输出天然有序。</p><p>剪枝可以让常数小很多：nums[i] &gt; 0 说明后面全非负，和不可能归零，直接 break；i 只枚举到倒数第三个元素，避免 left = i + 1 越界。面试时先说这两句再写代码，显得你真跑过用例。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a><a href="#ap3">3</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>三重暴力枚举 + set 去重</h3>
+    </div>
+    <p class="ap-idea">三层循环枚举所有 i &lt; j &lt; k，和为零就把三个值排序后塞进 set&lt;vector&lt;int&gt;&gt;，最后由 set 转回答案。它把「去重」这件麻烦事完全外包给标准库，是最不容易写错的版本；但 n = 3000 时循环次数约 4.5×10⁹，必然超时，set 的比较与内存开销还会再加一层。适合用来在面试开头确认双方对「重复三元组」定义的理解一致。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n³ + k log k)，空间 O(k)，k 为不同三元组个数（最坏可达 O(n²)）</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：三重枚举 + set 去重，时间 O(n³ + k log k)，空间 O(k)
+class Solution {
+public:
+    vector&lt;vector&lt;int&gt;&gt; threeSum(vector&lt;int&gt;&amp; nums) {
+        set&lt;vector&lt;int&gt;&gt; unique;                 // 自动按字典序排序并去重
+        int n = (int)nums.size();
+        for (int i = 0; i &lt; n; ++i) {
+            for (int j = i + 1; j &lt; n; ++j) {
+                for (int k = j + 1; k &lt; n; ++k) {
+                    if (nums[i] + nums[j] + nums[k] == 0) {
+                        vector&lt;int&gt; triple = {nums[i], nums[j], nums[k]};
+                        sort(triple.begin(), triple.end());   // 同值不同序视为同一个三元组
+                        unique.insert(triple);
+                    }
+                }
+            }
+        }
+        return vector&lt;vector&lt;int&gt;&gt;(unique.begin(), unique.end());
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>排序 + 哈希集合找配对</h3>
+    </div>
+    <p class="ap-idea">先排序，固定第一个数 nums[i]，再用哈希集合在 i 之后找两数之和为 -nums[i]，思路与 two-sum 一脉相承。麻烦之处在于同一个 i 下重复值会被反复命中：例如 [-2,0,0,2,2] 里 2 出现两次，(-2,0,2) 会被产出两遍，所以要额外拿上一条答案做比较。复杂度并没有比双指针更好，代码却更长，正好说明「哈希不是万能的」。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n²)，空间 O(n)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：排序 + 固定第一个数 + 哈希集合，时间 O(n²)，空间 O(n)
+class Solution {
+public:
+    vector&lt;vector&lt;int&gt;&gt; threeSum(vector&lt;int&gt;&amp; nums) {
+        sort(nums.begin(), nums.end());
+        vector&lt;vector&lt;int&gt;&gt; res;
+        int n = (int)nums.size();
+        for (int i = 0; i + 2 &lt; n &amp;&amp; nums[i] &lt;= 0; ++i) {
+            if (i &gt; 0 &amp;&amp; nums[i] == nums[i - 1]) continue;   // 第一个数去重
+            unordered_set&lt;int&gt; seen;                        // i 与 j 之间出现过的值
+            for (int j = i + 1; j &lt; n; ++j) {
+                int need = -nums[i] - nums[j];
+                if (seen.count(need)) {
+                    vector&lt;int&gt; triple = {nums[i], need, nums[j]};
+                    // 排序后 triple 的坐标为 (i, need, nums[j])，同一 i 下重复命中相邻
+                    if (res.empty() || res.back() != triple) {
+                        res.push_back(triple);
+                    }
+                }
+                seen.insert(nums[j]);
+            }
+        }
+        return res;
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap3">
+    <div class="ap-head">
+      <span class="ap-no">解法 3</span>
+      <h3>排序 + 双指针（推荐）</h3>
+    </div>
+    <p class="ap-idea">排序后枚举第一个数 nums[i] 并跳过重复值，然后 left = i + 1、right = n - 1：三数之和小于 0 说明左边太小，left 右移；大于 0 说明右边太大，right 左移；等于 0 就收录答案，再把左右指针都跳过重复值并向内收一格。第一个数非正且最多到倒数第三个位置，因此天然不越界、也不会漏解。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n²)，空间 O(1)（不计返回结果）</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法三：排序 + 双指针，时间 O(n²)，空间 O(1)（不计返回结果）
+class Solution {
+public:
+    vector&lt;vector&lt;int&gt;&gt; threeSum(vector&lt;int&gt;&amp; nums) {
+        sort(nums.begin(), nums.end());
+        vector&lt;vector&lt;int&gt;&gt; res;
+        int n = (int)nums.size();
+        for (int i = 0; i + 2 &lt; n &amp;&amp; nums[i] &lt;= 0; ++i) {
+            if (i &gt; 0 &amp;&amp; nums[i] == nums[i - 1]) continue;   // 第一处去重：跳过相同的最小值
+            int left = i + 1, right = n - 1;
+            while (left &lt; right) {
+                int sum = nums[i] + nums[left] + nums[right];
+                if (sum &lt; 0) {
+                    ++left;                                  // 和太小，只能让左端变大
+                } else if (sum &gt; 0) {
+                    --right;                                 // 和太大，只能让右端变小
+                } else {
+                    res.push_back({nums[i], nums[left], nums[right]});
+                    // 第二、三处去重：跳过相同的左右端点，再同时向内收缩
+                    while (left &lt; right &amp;&amp; nums[left] == nums[left + 1]) ++left;
+                    while (left &lt; right &amp;&amp; nums[right] == nums[right - 1]) --right;
+                    ++left;
+                    --right;
+                }
+            }
+        }
+        return res;
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">排序 + 双指针：三处 skip 把去重收敛成固定套路，内层单调扫描不需要任何哈希结构，O(n²) 时间 O(1) 额外空间，代码十五行左右，面试时可以边写边解释每一处去重在防什么。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>三处去重缺一不可：i 的跳过、left 的跳过、right 的跳过。漏掉 i 那处会整组重复输出，漏掉后两处会在同一组解内部重复。</li><li>找到解之后必须先把 left、right 跳过重复值再同时收缩；如果只在 else 分支里做收缩，[0,0,0,0] 这类输入会原地死循环。</li><li>循环条件写 i + 2 &lt; n（或 i &lt;= n - 3），只写 i &lt; n 的话 left = i + 1 有可能越界访问；配合 nums[i] &gt; 0 时 break 可以更早退出。</li><li>三数之和的量级是 3×10⁵，本题 int 足够；如果元素范围放宽到 ±10⁹，累加前就要换 long long，别等溢出才想起来。</li><li>返回的是「值」的组合而不是下标组合，所以可以直接对 nums 排序而不需要保存原始下标。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果要求返回所有不重复的「值三元组」但输入是只读的（不允许排序），还能做吗？（可以，用一个哈希集合记录已输出的三元组，代价是 O(k) 额外空间）</li><li>改成四数之和怎么做？（外面再套一层循环，内层沿用双指针，两层都要去重，并加上最小和最大和剪枝）</li><li>如果只要返回一组解而不是全部，双指针还是最优吗？（仍然要 O(n²) 才能保证找到，除非先做 O(n²) 的预处理建哈希）</li><li>如果要求输出顺序按字典序且每个三元组内部非降序，需要额外排序吗？（排序后按 i、left 递增枚举，输出天然满足）</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn" href="container-with-most-water.html"><span>← 上一篇</span><b>盛最多水的容器</b></a><a class="pn pn-next" href="trapping-rain-water.html"><span>下一篇 →</span><b>接雨水</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

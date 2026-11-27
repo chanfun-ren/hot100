@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>滑动窗口最大值 Sliding Window Maximum · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/substring.html">子串</a>
+  <h1>滑动窗口最大值 <span class="q-num">#239</span></h1>
+  <div class="q-meta"><span class="badge b-hard">困难</span><span class="q-en">Sliding Window Maximum</span></div>
+  <div class="q-tags"><span class="tag">数组</span><span class="tag">队列</span><span class="tag">滑动窗口</span><span class="tag">单调队列</span></div>
+  <p class="q-brief">给定整数数组 nums 和窗口大小 k，窗口从最左端开始、每次向右移动一位，返回每个窗口内的最大值组成的数组。1 ≤ k ≤ n ≤ 10⁵，nums[i] 在 int 范围内。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>每个窗口都重新扫 k 个元素，等于把窗口之间的重叠信息整个扔掉了。相邻两个窗口有 k-1 个元素完全相同，只有一进一出，理论上每步可以做到 O(1) 摊还；难点在于让已经离开窗口的元素不要再占着最大值的位置。</p><p>单调队列就是为这种「滑动取极值」设计的：队列里只放下标，对应的值从队头到队尾递减。新元素入队前，把队尾所有不大于它的元素弹掉——这些元素既比它旧、又比它小，未来任何一个窗口只要包含队尾元素就必然包含新元素，它们永远不可能再成为最大值，可以安全丢弃。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a><a href="#ap3">3</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>逐窗口暴力扫描</h3>
+    </div>
+    <p class="ap-idea">对每个起点 left 扫描 nums[left..left+k-1] 求最大值。共 n-k+1 个窗口、每个窗口 k 次比较，当 n = k = 10⁵ 时达到 10¹⁰ 次，必然超时；但它的正确性显而易见，适合作为对拍基准，也用来引出「窗口之间有重叠」这个观察。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n·k)，空间 O(1)（不计返回数组）</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：逐窗口扫描，时间 O(n·k)，空间 O(1)
+class Solution {
+public:
+    vector&lt;int&gt; maxSlidingWindow(vector&lt;int&gt;&amp; nums, int k) {
+        int n = (int)nums.size();
+        vector&lt;int&gt; res;
+        for (int left = 0; left + k &lt;= n; ++left) {
+            int mx = nums[left];
+            for (int i = left + 1; i &lt; left + k; ++i) {
+                mx = max(mx, nums[i]);
+            }
+            res.push_back(mx);
+        }
+        return res;
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>大根堆 + 懒惰删除</h3>
+    </div>
+    <p class="ap-idea">用大根堆存 (值, 下标) 对，窗口右移时把新元素压入堆；取最大值前，反复弹出「下标已经不在当前窗口」的堆顶元素。因为堆顶可能是过期元素，必须弹出到堆顶合法为止，这一步就是懒惰删除。每个元素最多进出堆一次，时间 O(n log n)，比暴力稳，但常数与空间都不如单调队列。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n log n)，空间 O(n)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：大根堆 + 懒惰删除，时间 O(n log n)，空间 O(n)
+class Solution {
+public:
+    vector&lt;int&gt; maxSlidingWindow(vector&lt;int&gt;&amp; nums, int k) {
+        priority_queue&lt;pair&lt;int, int&gt;&gt; heap;   // (值, 下标)，默认按值再按下标降序
+        vector&lt;int&gt; res;
+        res.reserve(nums.size() - k + 1);
+        for (int i = 0; i &lt; (int)nums.size(); ++i) {
+            heap.push({nums[i], i});
+            if (i &gt;= k - 1) {
+                // 堆顶可能属于更早的窗口，弹出到堆顶落在 [i-k+1, i] 内为止
+                while (heap.top().second &lt;= i - k) heap.pop();
+                res.push_back(heap.top().first);
+            }
+        }
+        return res;
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap3">
+    <div class="ap-head">
+      <span class="ap-no">解法 3</span>
+      <h3>单调队列（推荐）</h3>
+    </div>
+    <p class="ap-idea">维护一个存下标的双端队列，队列内对应值从队头到队尾严格递减。每个新元素入队前，先看队头是否已过期（下标 ≤ i-k，窗口是 [i-k+1, i]），过期就弹出；再从队尾弹掉所有不大于新元素的下标，最后把新下标入队。此时队头就是当前窗口最大值的下标，i ≥ k-1 时输出。每个下标最多入队、出队各一次，总时间 O(n)。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(k)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法三：单调队列存下标，时间 O(n)，空间 O(k)
+class Solution {
+public:
+    vector&lt;int&gt; maxSlidingWindow(vector&lt;int&gt;&amp; nums, int k) {
+        deque&lt;int&gt; dq;                       // 下标；对应值从队头到队尾递减
+        vector&lt;int&gt; res;
+        res.reserve(nums.size() - k + 1);
+        for (int i = 0; i &lt; (int)nums.size(); ++i) {
+            // 下标 i-k 已在窗口 [i-k+1, i] 之外，且每步最多过期一个
+            if (!dq.empty() &amp;&amp; dq.front() &lt;= i - k) dq.pop_front();
+            // 队尾元素既旧又小，未来不可能再成为最大值，直接丢弃
+            while (!dq.empty() &amp;&amp; nums[dq.back()] &lt;= nums[i]) dq.pop_back();
+            dq.push_back(i);
+            if (i &gt;= k - 1) res.push_back(nums[dq.front()]);
+        }
+        return res;
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">单调队列是这道题的最优解：每个下标只进队、出队各一次，均摊 O(1)，队列里留着的全是有可能成为最大值的候选，队头即答案，代码也只有十来行。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>队列里必须存下标而不是值，否则无法判断队头是否已经滑出窗口。</li><li>过期判断是 dq.front() &lt;= i - k：窗口覆盖 [i-k+1, i]，下标 i-k 已经在窗口左侧之外；写成 &lt; i-k 会多留一个过期元素。</li><li>每步最多只有一个下标过期，所以队头弹出用 if 即可，不需要 while。</li><li>在 i &lt; k-1 时就开始输出答案，会得到长度不足 k 的窗口。</li><li>弹出队尾时用 &lt;= 可以把等值元素也清掉、让队列更短；用 &lt; 结果同样正确，但会多保留一份等值元素，需要想清楚两者的区别再选。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果要求每个滑动窗口的中位数，结构要怎么改？对顶堆或有序 multiset 各有什么代价？</li><li>如果查询不是固定长度 k 的窗口，而是任意区间 [l, r] 的最大值，怎么预处理？稀疏表或线段树的复杂度各是多少？</li><li>单调队列和单调栈分别适合解决什么问题？各举一个例子。</li><li>如果 nums 长度达到 10⁹、无法一次读入内存，这道题的思路还能用吗？</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn" href="minimum-window-substring.html"><span>← 上一篇</span><b>最小覆盖子串</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

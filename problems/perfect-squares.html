@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>完全平方数 Perfect Squares · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/dp.html">动态规划</a>
+  <h1>完全平方数 <span class="q-num">#279</span></h1>
+  <div class="q-meta"><span class="badge b-medium">中等</span><span class="q-en">Perfect Squares</span></div>
+  <div class="q-tags"><span class="tag">动态规划</span><span class="tag">完全背包</span><span class="tag">广度优先搜索</span><span class="tag">数学</span></div>
+  <p class="q-brief">给定正整数 n（1 &lt;= n &lt;= 10⁴），求最少需要几个完全平方数（1、4、9、16、…）相加才能凑出 n。平方数可以重复使用，例如 12 = 4 + 4 + 4，答案是 3；n = 13 = 4 + 9，答案是 2。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>「用最少的物品凑出目标值，物品可以无限次使用」——这句话就是完全背包的定义。把 1²、2²、3² 一直到 ⌊√n⌋² 看成面额互不相同的硬币，问题立刻变成「凑出 n 最少要几枚硬币」，和 322 零钱兑换共用一份代码，区别只是硬币面额从输入数组换成了平方数。认出这层对应关系，比背下 279 的题解有价值得多。</p><p>完全背包压成一维后，为什么内层要正序枚举容量？因为 dp[i] 依赖 dp[i - j²]，正序枚举时 dp[i - j²] 可能刚刚被同一枚「平方数硬币」更新过，这恰好对应「同一枚硬币可以再取一次」；若倒序枚举，就等于每个平方数最多取一次，退化成 01 背包。把这一点讲清楚，279、322、518 三题可以共用同一套转移。</p><p>如果面试官追问「还能不能更快」，答案是能：拉格朗日四平方和定理保证每个正整数都能写成 4 个平方数之和，勒让德三平方定理给出「必须 4 个」的充要条件是 n = 4^a(8b + 7)，于是答案只可能是 1、2、3、4 中的一个，O(√n) 就能判定。这是加分项，答不出来不影响 DP 版的评价。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a><a href="#ap3">3</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>完全背包 DP（朴素）</h3>
+    </div>
+    <p class="ap-idea">定义 dp[i] 为凑出 i 所需的最少平方数个数：dp[0] = 0，其余先设成不可能取到的上界 n + 1（全用 1 也能凑出 n，所以合法答案一定小于它）。外层枚举平方数 j²，内层让 i 从 j² 递增到 n，做 dp[i] = min(dp[i], dp[i - j²] + 1)。两层合计约 n√n 次转移，任何 n &lt;= 10⁴ 的用例都在毫秒级返回，写法就是完全背包模板，不需要额外技巧。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n√n)，空间 O(n)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：完全背包 DP，时间 O(n√n)，空间 O(n)
+class Solution {
+public:
+    int numSquares(int n) {
+        const int INF = n + 1;                  // 全用 1 也能凑出 n，合法答案一定小于 n + 1
+        vector&lt;int&gt; dp(n + 1, INF);
+        dp[0] = 0;
+        for (int j = 1; j * j &lt;= n; ++j) {
+            int square = j * j;
+            // 正序枚举容量：dp[i - square] 可能刚被同一枚平方数更新过，允许重复取
+            for (int i = square; i &lt;= n; ++i) {
+                dp[i] = min(dp[i], dp[i - square] + 1);
+            }
+        }
+        return dp[n];
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>BFS 分层求最短路</h3>
+    </div>
+    <p class="ap-idea">换个视角：把 0 到 n 的每个整数看成图上的点，从 n 出发，每走一步减去一个不超过当前值的平方数，所有边权都是 1，于是「最少个数」就是这个无权图上 n 到 0 的最短路径。按层 BFS，第一个把某个点减到 0 的层号就是答案，visited 保证每个点最多入队一次。好处是找到即返回，n = 10⁴ 时通常只展开几千个点；坏处是要维护队列和访问数组，代码比 DP 长一倍。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n√n)，空间 O(n)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：BFS 分层求最少步数，时间 O(n√n)，空间 O(n)
+class Solution {
+public:
+    int numSquares(int n) {
+        vector&lt;int&gt; squares;                    // 升序，便于 nxt &lt; 0 时提前收手
+        for (int j = 1; j * j &lt;= n; ++j) {
+            squares.push_back(j * j);
+        }
+        vector&lt;char&gt; visited(n + 1, 0);
+        queue&lt;int&gt; q;
+        q.push(n);
+        visited[n] = 1;
+        int used = 0;                           // 已经用掉的平方数个数 = 当前层号
+        while (!q.empty()) {
+            ++used;
+            for (int left = (int)q.size(); left &gt; 0; --left) {   // 只展开当前这一层
+                int cur = q.front();
+                q.pop();
+                for (int square : squares) {
+                    int nxt = cur - square;
+                    if (nxt &lt; 0) break;         // 平方数升序，后面只会更小
+                    if (nxt == 0) return used;  // 第一次减到 0，枚数必然最少
+                    if (!visited[nxt]) {
+                        visited[nxt] = 1;
+                        q.push(nxt);
+                    }
+                }
+            }
+        }
+        return 0;                               // n &gt;= 1 时全用 1 一定能凑到，此处仅兜底
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap3">
+    <div class="ap-head">
+      <span class="ap-no">解法 3</span>
+      <h3>数论判定（推荐）</h3>
+    </div>
+    <p class="ap-idea">答案只有四种可能，逐条判定即可：若 n 本身是完全平方数，答案是 1；若 n 能写成 a² + b²（枚举 a &lt;= √n，判 n - a² 是否为平方数），答案是 2；若 n 形如 4^a(8b + 7)，由勒让德三平方定理必须用 4 个；其余情况答案是 3（拉格朗日四平方和定理保证不会更多）。实现时先把 n 里的因子 4 除干净再判 n % 8 == 7，判平方用 sqrt 取整后回乘验证，整体 O(√n) 时间、O(1) 空间。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(√n)，空间 O(1)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法三：数论判定，时间 O(√n)，空间 O(1)
+class Solution {
+public:
+    int numSquares(int n) {
+        if (isSquare(n)) return 1;              // 本身就是完全平方数
+        while (n % 4 == 0) n /= 4;              // 除掉 4^a 不影响答案，却能让 8b + 7 显形
+        if (n % 8 == 7) return 4;               // 勒让德三平方定理：4^a(8b + 7) 必须用四个
+        // 剩下只需区分「两个」和「三个」：能拆成 a² + b² 就是两个
+        for (int a = 1; a * a &lt; n; ++a) {
+            if (isSquare(n - a * a)) return 2;
+        }
+        return 3;
+    }
+private:
+    bool isSquare(int x) {
+        int r = (int)std::sqrt((double)x);
+        // sqrt 的浮点误差最多让取整差 1，把 r - 1、r、r + 1 都试一遍就能兜住
+        for (int cand = max(r - 1, 0); cand &lt;= r + 1; ++cand) {
+            if ((long long)cand * cand == x) return true;
+        }
+        return false;
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">推荐数论版：十行、O(√n)、O(1) 空间，是这道题在 LeetCode 上公认最短的写法，四条判定背下来就能在面试里默写；面试官若要推导过程，再退回解法一的完全背包，两条路都能拿满分。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>数论版的判定顺序不能乱：必须先用原始 n 判一次「是不是完全平方数」，再除 4、再判 8b + 7。以 n = 4 为例，先除 4 得到 1，就会走进「两个平方数」或「三个平方数」的分支，答案从 1 变成 2。</li><li>判平方不要只用 (int)sqrt(x) 回乘一次就完事：sqrt 返回 double，x 很大时取整可能差 1，稳妥写法是把 r - 1、r、r + 1 都试一遍；本题 n &lt;= 10⁴ 不会踩，但把这份代码抄到大数题上就会翻车。</li><li>DP 版把初值写成 INT_MAX 再算 dp[i - j²] + 1，INT_MAX + 1 会溢出成负数，min 反而会选中这个错误值；用 n + 1 当上界既安全，又能一眼看出「这个位置没被更新过」。</li><li>BFS 版漏掉 visited 会指数级膨胀：同一个金额可以通过不同的减法顺序到达（12 减到 8 再减到 4，和 12 减到 11 再减到 7 再减到 4），不判重的话队列很快爆炸，n = 10⁴ 时直接超时或爆内存。</li><li>DP 的内层循环必须从 j² 开始而不是从 1 开始，否则 dp[i - j²] 会出现负下标；BFS 里平方数要先升序排好，才能在 nxt &lt; 0 时直接 break 掉后面更大的候选。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果要求输出一组具体的平方数组合（不只是个数），怎么改？（DP 时记下每个 i 是从哪个 i - j² 转移来的，最后从 n 倒推回去；BFS 版则记录每个点的前驱）</li><li>518 零钱兑换 II 求的是方案数而不是最少个数，转移方程差在哪？（min 换成加法累加，而且硬币枚举必须放在外层，否则 1 + 2 和 2 + 1 会被算成两种方案）</li><li>如果每个平方数最多只能用一次（01 背包），代码怎么改？（内层容量改成从 n 倒序枚举到 j²，其余不变）</li><li>如果 n 大到 10⁹，这些解法还成立吗？（DP 和 BFS 都要 O(n) 空间，直接不可行；数论版仍然是 O(√n)，只要把 n 换成 long long，这就是它真正的用武之地）</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn" href="house-robber.html"><span>← 上一篇</span><b>打家劫舍</b></a><a class="pn pn-next" href="longest-increasing-subsequence.html"><span>下一篇 →</span><b>最长递增子序列</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

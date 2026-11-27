@@ -1,0 +1,8 @@
+{
+  "title": "热题 100 · 刷题手册",
+  "subtitle": "100 道高频算法题按专题精讲，每天自动推 2 道；另附 20 道面试智力题。",
+  "repo_name": "hot100",
+  "start_date": "2026-11-27",
+  "per_day": 2,
+  "utc_offset_hours": 8
+}

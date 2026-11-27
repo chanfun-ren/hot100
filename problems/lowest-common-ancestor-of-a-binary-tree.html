@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>二叉树的最近公共祖先 Lowest Common Ancestor of a Binary Tree · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/binary-tree.html">二叉树</a>
+  <h1>二叉树的最近公共祖先 <span class="q-num">#236</span></h1>
+  <div class="q-meta"><span class="badge b-medium">中等</span><span class="q-en">Lowest Common Ancestor of a Binary Tree</span></div>
+  <div class="q-tags"><span class="tag">二叉树</span><span class="tag">递归</span><span class="tag">最近公共祖先</span></div>
+  <p class="q-brief">给定二叉树根节点 root 和树中两个不同节点 p、q，返回它们的最近公共祖先：既是二者的祖先、又离它们最近的那个节点。节点数在 [2, 10⁵] 之间，节点值互不相同，p、q 保证在树中，允许其中一个是另一个的祖先。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>LCA 的判定可以完全局部化：对任意节点 u，如果 p、q 分别落在它的两棵不同子树里，或者 u 本身就是 p 或 q，那么 u 就是 LCA；否则答案一定在某一棵子树里。于是「自底向上传信号」是这道题最自然的形状。</p><p>递归函数的返回值就是这个信号：子树里找到了 p 或 q 就返回那个节点，一个都没找到返回空。左右递归都非空，说明两边各命中一个，当前节点就是分叉点，直接返回它；否则把非空的那一侧往上抛。注意返回值必须是「找到的那个节点」而不是布尔值，分叉判断才成立。</p><p>如果面试官要求不用递归，可以先把每个节点的父指针用哈希表记下来，再从 p 一路向上把祖先染色，最后从 q 向上找第一个染色点。这等价于「两条链求交点」，和链表相交是同一个模型。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a><a href="#ap3">3</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>路径对比</h3>
+    </div>
+    <p class="ap-idea">先从根分别 DFS 找到 p、q 的路径（用 vector 记录沿途节点），再从头比较两条路径，最后一个相同的节点就是 LCA。思路和「两个数组求最后一个公共前缀」完全一样，正确性一眼可见；代价是两次 DFS 加两条 O(h) 的路径，最坏 O(n) 额外空间。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(n)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：分别求出 p、q 的根路径，再取最后一个公共节点，时间 O(n)，空间 O(n)
+class Solution {
+public:
+    TreeNode* lowestCommonAncestor(TreeNode* root, TreeNode* p, TreeNode* q) {
+        vector&lt;TreeNode*&gt; pathP;
+        vector&lt;TreeNode*&gt; pathQ;
+        findPath(root, p, pathP);
+        findPath(root, q, pathQ);
+        TreeNode* lca = nullptr;
+        for (size_t i = 0; i &lt; pathP.size() &amp;&amp; i &lt; pathQ.size(); ++i) {
+            if (pathP[i] != pathQ[i]) break;      // 公共前缀到此为止
+            lca = pathP[i];
+        }
+        return lca;
+    }
+private:
+    bool findPath(TreeNode* node, TreeNode* target, vector&lt;TreeNode*&gt;&amp; path) {
+        if (!node) return false;
+        path.push_back(node);
+        if (node == target || findPath(node-&gt;left, target, path) || findPath(node-&gt;right, target, path))
+            return true;
+        path.pop_back();                          // 这条分支没找到目标，回溯时撤掉
+        return false;
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>父指针哈希 + 祖先标记</h3>
+    </div>
+    <p class="ap-idea">遍历整棵树，用哈希表记录每个节点的父节点；然后从 p 沿父指针向上，把途经节点放进哈希集合；再从 q 向上走，第一个出现在集合里的节点就是 LCA。本质是两条链求交点，迭代实现、不吃递归栈，代价是需要两张哈希表。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(n)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：父指针哈希 + 祖先标记，时间 O(n)，空间 O(n)
+class Solution {
+public:
+    TreeNode* lowestCommonAncestor(TreeNode* root, TreeNode* p, TreeNode* q) {
+        unordered_map&lt;TreeNode*, TreeNode*&gt; parent;    // 节点 -&gt; 父节点
+        parent[root] = nullptr;
+        stack&lt;TreeNode*&gt; pending;
+        pending.push(root);
+        while (!parent.count(p) || !parent.count(q)) {  // p、q 都登记过就停
+            TreeNode* node = pending.top();
+            pending.pop();
+            if (node-&gt;left) {
+                parent[node-&gt;left] = node;
+                pending.push(node-&gt;left);
+            }
+            if (node-&gt;right) {
+                parent[node-&gt;right] = node;
+                pending.push(node-&gt;right);
+            }
+        }
+        unordered_set&lt;TreeNode*&gt; onPathP;               // p 到根这条链上的所有节点
+        for (TreeNode* cur = p; cur; cur = parent[cur]) onPathP.insert(cur);
+        for (TreeNode* cur = q; cur; cur = parent[cur]) {
+            if (onPathP.count(cur)) return cur;         // q 往上遇到的第一个交点
+        }
+        return nullptr;
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap3">
+    <div class="ap-head">
+      <span class="ap-no">解法 3</span>
+      <h3>后序递归（推荐）</h3>
+    </div>
+    <p class="ap-idea">边界是空节点、p、q 直接返回；递归左右子树拿到两个信号，若都非空则当前节点是分叉点并返回它，否则返回非空的那个。每个节点只访问一次，返回值天然携带「子树里找到了谁」的信息，代码只有五行，是二叉树递归的经典模板。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(h)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法三：后序递归，返回值携带「子树里找到了谁」，时间 O(n)，空间 O(h)
+class Solution {
+public:
+    TreeNode* lowestCommonAncestor(TreeNode* root, TreeNode* p, TreeNode* q) {
+        if (!root || root == p || root == q) return root;    // 空或命中目标，把信号往上抛
+        TreeNode* left = lowestCommonAncestor(root-&gt;left, p, q);
+        TreeNode* right = lowestCommonAncestor(root-&gt;right, p, q);
+        if (left &amp;&amp; right) return root;                      // 左右各命中一个，当前节点就是分叉点
+        return left ? left : right;                          // 只有一侧有结果，继续往上抛
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">后序递归：把「子树里有没有 p 或 q」编码成返回值，左右都非空就说明当前节点是分叉点，一个 if 就写完了 LCA 的判据；O(n) 时间、O(h) 栈，代码短到可以当场默写，也最容易讲清楚为什么正确。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>递归的返回值必须是「找到的节点」而不是 bool：只返回是否找到，分叉时无法区分左右两侧各找到了谁，也就无法判断当前节点是不是 LCA。</li><li>边界要写成 if (!root || root == p || root == q) return root，先命中再递归：p 是 q 的祖先时，走到 p 就该停，继续往下找反而会错过正确答案。</li><li>路径法里 findPath 找到目标后必须让 true 一层层传回去，失败分支要记得 pop_back；漏掉回溯清理，路径会混进别的分支节点，比较出来的公共前缀看似合理其实是错的。</li><li>父指针法要先把 parent[root] 设成空，否则从 p 往上走到根时，parent[root] 是未初始化的表项，逻辑上会出现一个「根的父亲」。</li><li>不能假设这是二叉搜索树：本题节点值无序，用「按大小往左或往右走」会走错方向；只有第 235 题那种 BST 的 LCA 才能那样做。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果 p、q 中有一个可能不在树里，怎么检测？（递归改成返回「找到几个」的计数，最后检查是否等于 2；或者预先遍历一遍把节点收进集合）</li><li>如果同一棵树会被查询 10⁴ 次，怎么优化？（预处理每个节点的深度和倍增祖先表，单次查询 O(log n)；或者用 Tarjan 离线算法一次遍历回答所有询问）</li><li>如果树是 BST（第 235 题），解法能简化成什么？（从根往下走，两个目标值都小于当前值就往左、都大于就往右，否则当前节点就是 LCA，O(h) 且不需要分叉判断）</li><li>如果要求同时返回 LCA 到 p、q 的距离，怎么改？（找到 LCA 后再各做一次 DFS 求深度差最简单；也可以在递归里同时回传距离，但代码会复杂不少）</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn" href="kth-smallest-element-in-a-bst.html"><span>← 上一篇</span><b>二叉搜索树中第 K 小的元素</b></a><a class="pn pn-next" href="path-sum-iii.html"><span>下一篇 →</span><b>路径总和 III</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

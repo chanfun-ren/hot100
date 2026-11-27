@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>单词拆分 Word Break · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/dp.html">动态规划</a>
+  <h1>单词拆分 <span class="q-num">#139</span></h1>
+  <div class="q-meta"><span class="badge b-medium">中等</span><span class="q-en">Word Break</span></div>
+  <div class="q-tags"><span class="tag">动态规划</span><span class="tag">字符串</span><span class="tag">哈希表</span><span class="tag">字典树</span></div>
+  <p class="q-brief">给定字符串 s（长度 1 到 300）和词典 wordDict（1 到 1000 个互不相同的非空单词，每个长度不超过 20），判断 s 能否被切成若干个词典中的单词，单词可以重复使用。例如 s = leetcode、词典 = [leet, code] 返回 true。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>「能不能切成功」是可达性 DP，不是最优化 DP：把字符串的每个前缀位置 0 到 n 看成图上的点，如果前 j 个字符能被切分、且 s[j..i) 恰好是词典里的词，就有一条 j 指向 i 的边，问题变成「0 能不能走到 n」。于是状态定义 dp[i] = 前 i 个字符能否切分，转移就是「存在 j &lt; i，使 dp[j] 为真且 s[j..i) 在词典里」。</p><p>枚举方向是这题最容易写反的地方：既然 dp 描述的是前缀，最后一段的终点必然固定在 i，所以要固定 i、倒着枚举起点 j（等价于枚举最后一段的长度）。反过来固定起点 j 往外扩也行，但必须用 dp[j] 为真来剪枝，逻辑更绕；面试里写前者，出错概率低一半。</p><p>复杂度的杠杆在「枚举哪些长度」：把所有 j 都试一遍是 O(n²) 次查找，而且每次还要构造子串；只枚举不超过词典最大词长的长度，常数立刻降下来；再进一步把词典建成 Trie，就是 O(n·L)。n 只有 300 时前两种都够用，但面试官追问「s 变成 10⁵ 怎么办」，答案就是 Trie 或字符串哈希。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a><a href="#ap3">3</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>记忆化 DFS</h3>
+    </div>
+    <p class="ap-idea">从下标 0 往后切：dfs(pos) 表示后缀 s[pos..n) 能否被切分，枚举词典里的每个单词 w，若 s 从 pos 开始恰好是 w，就递归问 dfs(pos + w.size())。不记忆化最坏是指数级——s 全由 a 组成、词典是 [a, aa, aaa] 时每个位置都有多种切法，同一条后缀会被反复求解；加一个 memo 数组记录算过的 pos，每个位置只算一次，总代价 O(n·m·L)（m 个单词，每次字符串比较 O(L)）。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n·m·L)（m 为词典词数，L 为最长词长），空间 O(n)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：记忆化 DFS，时间 O(n·m·L)，空间 O(n)
+class Solution {
+public:
+    bool wordBreak(string s, vector&lt;string&gt;&amp; wordDict) {
+        this-&gt;s = s;
+        this-&gt;words = wordDict;
+        memo.assign(s.size() + 1, -1);          // -1 没算过，0 切不动，1 能切
+        return dfs(0);
+    }
+private:
+    string s;
+    vector&lt;string&gt; words;
+    vector&lt;int&gt; memo;
+
+    bool dfs(int pos) {
+        if (pos == (int)s.size()) return true;  // 一路切到末尾，成功
+        if (memo[pos] != -1) return memo[pos] == 1;
+        for (const string&amp; w : words) {
+            // compare 在剩余长度不足时直接返回非零，不会越界
+            if (s.compare(pos, w.size(), w) == 0 &amp;&amp; dfs(pos + (int)w.size())) {
+                memo[pos] = 1;
+                return true;
+            }
+        }
+        memo[pos] = 0;
+        return false;
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>DP + 哈希集合（推荐）</h3>
+    </div>
+    <p class="ap-idea">dp[i] 表示 s 的前 i 个字符能否切分，dp[0] = true。固定终点 i，倒着枚举最后一段的长度 len（起点 j = i - len），只要 dp[j] 为真且 s.substr(j, len) 在哈希集合里，dp[i] 就是 true 并立即跳出。len 只需要枚举到词典里最长单词的长度，超过这个长度的子串一定是新造出来的字符串，查了也白查。时间 O(n·L²)，空间 O(n + 词典总字符数)。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n·L²)（L 为词典最长词长），空间 O(n + 词典总字符数)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：DP + 哈希集合，时间 O(n·L²)，空间 O(n + 词典总字符数)
+class Solution {
+public:
+    bool wordBreak(string s, vector&lt;string&gt;&amp; wordDict) {
+        unordered_set&lt;string&gt; dict(wordDict.begin(), wordDict.end());
+        int n = (int)s.size();
+        int maxLen = 0;
+        for (const string&amp; w : wordDict) {
+            maxLen = max(maxLen, (int)w.size());
+        }
+        vector&lt;char&gt; dp(n + 1, 0);
+        dp[0] = 1;                              // 空串天然可切分
+        for (int i = 1; i &lt;= n; ++i) {
+            // 固定终点 i，倒着枚举最后一段的长度；长度超过 maxLen 的子串不可能是词
+            for (int len = 1; len &lt;= maxLen &amp;&amp; len &lt;= i; ++len) {
+                if (dp[i - len] &amp;&amp; dict.count(s.substr(i - len, len))) {
+                    dp[i] = 1;
+                    break;
+                }
+            }
+        }
+        return dp[n];
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap3">
+    <div class="ap-head">
+      <span class="ap-no">解法 3</span>
+      <h3>DP + 字典树</h3>
+    </div>
+    <p class="ap-idea">把词典建成 Trie（26 叉数组即可），枚举方式改成「从每个可行的起点往外走」：如果 dp[i] 为真，就从 i 开始沿 Trie 往下走字符，每经过一个单词结尾标记就点亮 dp[j + 1]，走出树就立刻停。每个可行起点最多走 L 步、每步 O(1)，总时间 O(n·L)，比哈希版少一个 L 的因子。代价是要写一棵树，n = 300 时它反而比数组版慢，真正的价值是回答「s 变长到 10⁵ 怎么办」。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n·L)（L 为词典最长词长），空间 O(词典总字符数 + n)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法三：DP + 字典树，时间 O(n·L)，空间 O(词典总字符数 + n)
+class Solution {
+public:
+    bool wordBreak(string s, vector&lt;string&gt;&amp; wordDict) {
+        vector&lt;array&lt;int, 26&gt;&gt; child(1);        // 下标 0 是根，0 表示「没有这个孩子」
+        vector&lt;char&gt; isWord(1, 0);
+        child[0].fill(0);
+        for (const string&amp; w : wordDict) {
+            int node = 0;
+            for (char ch : w) {
+                int c = ch - &#x27;a&#x27;;
+                if (child[node][c] == 0) {
+                    child[node][c] = (int)child.size();
+                    array&lt;int, 26&gt; fresh{};
+                    child.push_back(fresh);
+                    isWord.push_back(0);
+                }
+                node = child[node][c];
+            }
+            isWord[node] = 1;
+        }
+        int n = (int)s.size();
+        vector&lt;char&gt; dp(n + 1, 0);
+        dp[0] = 1;
+        for (int i = 0; i &lt; n; ++i) {
+            if (!dp[i]) continue;               // 这个前缀都切不出来，不必从它出发
+            int node = 0;
+            for (int j = i; j &lt; n; ++j) {
+                node = child[node][s[j] - &#x27;a&#x27;];
+                if (node == 0) break;           // 前缀对不上，再往后走也没用
+                if (isWord[node]) dp[j + 1] = 1;
+            }
+        }
+        return dp[n];
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">推荐 DP + 哈希集合：状态一句话讲得清、代码十行、n = 300 时只有几万次哈希，现场写它最稳；Trie 版理论更快，但这道题的规模下赢不了常数，留作回答追问的底牌。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>dp 数组要开 n + 1 而不是 n：dp[0] 代表空串（一定能切分），dp[n] 才是答案；开成 n 既放不下初值，取 dp[n] 时还会越界。</li><li>内层必须同时检查 dp[j] 和子串在词典里：只查子串就等于允许「从任意位置起切」，s = applepenapple、词典 = [apple, pen] 里那段 pen 会被当成合法起点，答案跟着错。</li><li>哈希版的子串长度是 i - j 而不是 i 或 j：写成 s.substr(j) 会把整段后缀拿去查，既慢又让「前缀能否切分」这个前提失效。</li><li>贪心匹配最长词是错的：s = cars、词典 = [car, ca, rs]，先匹配 car 后只剩 s 切不动，而 ca + rs 是合法切分；这类反例面试官手里一抓一大把。</li><li>maxLen 要取词典里真实的最长词长，并且和 i 取 min：漏掉 min 时 len 会超过 i，s.substr 虽然会自动截断不会越界，但会白做一次哈希查找，剪枝也失效了。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果要求输出所有切分方案（140 题），怎么改？（dp 里存方案列表，或者从 n 倒推 + 记忆化 DFS 枚举路径，注意别在 DP 里做字符串拼接的重复拷贝）</li><li>如果 s 长度到 10⁵、词典里上万个词，怎么把 O(n·L²) 降到 O(n·L)？（建 Trie 从每个可行起点走一遍，或者双哈希 + 只枚举词典里真实出现过的长度）</li><li>如果改成「最少切分成几个词」，转移怎么写？（dp[i] 从 bool 变成最小词数，dp[i] = min(dp[j] + 1) for 所有合法的 j）</li><li>如果允许匹配时跳过最多 k 个字符，状态怎么加？（dp[i][k] 二维，跳过一个字符时 k 减一，转移写成选或不选）</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn" href="pascals-triangle.html"><span>← 上一篇</span><b>杨辉三角</b></a><a class="pn pn-next" href="maximum-product-subarray.html"><span>下一篇 →</span><b>乘积最大子数组</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

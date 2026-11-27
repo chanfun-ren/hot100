@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>腐烂的橘子 Rotting Oranges · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/graph.html">图论</a>
+  <h1>腐烂的橘子 <span class="q-num">#994</span></h1>
+  <div class="q-meta"><span class="badge b-medium">中等</span><span class="q-en">Rotting Oranges</span></div>
+  <div class="q-tags"><span class="tag">广度优先搜索</span><span class="tag">矩阵</span><span class="tag">队列</span></div>
+  <p class="q-brief">给定 m×n 网格，0 是空格、1 是新鲜橘子、2 是腐烂橘子。每一分钟，任何与腐烂橘子上下左右相邻的新鲜橘子都会腐烂，同一分钟内刚腐烂的橘子要等到下一分钟才能继续传染。返回让网格中没有新鲜橘子所需的最少分钟数，若有橘子永远无法腐烂则返回 -1。m、n 不超过 10。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>一颗新鲜橘子腐烂的时刻，等于它到「最近腐烂橘子」的曼哈顿最短路长度。整张网格没有新鲜橘子所需的分钟数，就是所有新鲜橘子中腐烂最晚的那一个的时刻。于是问题从「模拟传染」变成了「多源最短路」，而所有边权都是 1，BFS 一次就能求出。</p><p>「多源」体现在初始化：把所有腐烂橘子一次性全部入队，而不是对每个腐烂橘子分别跑一次 BFS 再取最小值。多个源点同时起跑之后，BFS 第一次碰到某颗橘子的层号就是它到任意源点的最短距离，这正是 BFS 逐层扩展的定义。</p><p>题目里「同一分钟新腐烂的不能立刻传染」这条时间语义，在代码里等价于「一次只扩展一整层」：先用队列当前长度固定本层要处理多少个元素，内层只弹这么多次，层与层之间分钟数加一。这个 size 边界写错，答案就会偏小，是本题最常见的失分点。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>逐分钟模拟（每轮扫全图）</h3>
+    </div>
+    <p class="ap-idea">严格照着题意模拟：每一轮扫一遍整个网格，把「上下左右有腐烂橘子」的新鲜橘子先标记成临时状态 3，扫完再把所有 3 改成 2，这样本轮新腐烂的橘子不会在同一轮里继续传染；如果某一轮没有任何变化就停止，最后检查是否还有 1。额外空间只有 O(1)，但轮数最坏是 m+n，每轮 O(mn)，总体慢一个量级。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(mn·(m+n))，空间 O(1)（不计输入网格）</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：逐分钟模拟，时间 O(mn·(m+n))，空间 O(1)
+class Solution {
+public:
+    int orangesRotting(vector&lt;vector&lt;int&gt;&gt;&amp; grid) {
+        int m = (int)grid.size(), n = (int)grid[0].size();
+        int minutes = 0;
+        while (true) {
+            bool changed = false;
+            // 先把本轮新腐烂的橘子标成 3，它们本轮不能再传染别人
+            for (int i = 0; i &lt; m; ++i) {
+                for (int j = 0; j &lt; n; ++j) {
+                    if (grid[i][j] != 1) continue;
+                    bool infected = (i &gt; 0 &amp;&amp; grid[i - 1][j] == 2) ||
+                                    (i + 1 &lt; m &amp;&amp; grid[i + 1][j] == 2) ||
+                                    (j &gt; 0 &amp;&amp; grid[i][j - 1] == 2) ||
+                                    (j + 1 &lt; n &amp;&amp; grid[i][j + 1] == 2);
+                    if (infected) {
+                        grid[i][j] = 3;
+                        changed = true;
+                    }
+                }
+            }
+            if (!changed) break;
+            for (int i = 0; i &lt; m; ++i) {
+                for (int j = 0; j &lt; n; ++j) {
+                    if (grid[i][j] == 3) grid[i][j] = 2;
+                }
+            }
+            ++minutes;
+        }
+        for (int i = 0; i &lt; m; ++i) {
+            for (int j = 0; j &lt; n; ++j) {
+                if (grid[i][j] == 1) return -1;   // 被空格隔开，永远烂不了
+            }
+        }
+        return minutes;
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>多源 BFS 分层扩展（推荐）</h3>
+    </div>
+    <p class="ap-idea">把所有腐烂橘子一次性入队作为第 0 层，同时统计新鲜橘子总数。每轮先用队列当前长度固定本层规模，弹出这一层的全部橘子、把它们的新鲜邻居感染成 2 并压入下一层，然后分钟数加一；新鲜橘子数减到 0 就立刻收工。每颗橘子最多入队一次，所以是严格的 O(mn)，而且分钟数天然等于 BFS 的层号，不需要额外的距离数组。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(mn)，空间 O(mn)（队列最坏长度）</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：多源 BFS 分层扩展，时间 O(mn)，空间 O(mn)
+class Solution {
+public:
+    int orangesRotting(vector&lt;vector&lt;int&gt;&gt;&amp; grid) {
+        int m = (int)grid.size(), n = (int)grid[0].size();
+        queue&lt;pair&lt;int, int&gt;&gt; frontier;
+        int fresh = 0;
+        for (int i = 0; i &lt; m; ++i) {
+            for (int j = 0; j &lt; n; ++j) {
+                if (grid[i][j] == 2) frontier.emplace(i, j);   // 所有腐烂橘子同时起跑
+                else if (grid[i][j] == 1) ++fresh;
+            }
+        }
+        const int dirs[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        int minutes = 0;
+        while (!frontier.empty() &amp;&amp; fresh &gt; 0) {
+            ++minutes;                                        // 进入下一分钟
+            for (int sz = (int)frontier.size(); sz &gt; 0; --sz) {   // 只弹上一分钟就烂掉的那层
+                auto [x, y] = frontier.front();
+                frontier.pop();
+                for (auto&amp; d : dirs) {
+                    int nx = x + d[0], ny = y + d[1];
+                    if (nx &lt; 0 || nx &gt;= m || ny &lt; 0 || ny &gt;= n) continue;
+                    if (grid[nx][ny] != 1) continue;
+                    grid[nx][ny] = 2;                         // 立刻标记，防止重复入队
+                    --fresh;
+                    frontier.emplace(nx, ny);
+                }
+            }
+        }
+        return fresh == 0 ? minutes : -1;   // 还有没烂的橘子说明被隔开了
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">多源 BFS 是这道题唯一值得背的写法：一个队列装所有腐烂橘子、一个 fresh 计数器、外层 while 加内层按 size 分层，二十行解决，既不用额外的距离矩阵也不会漏掉「同一分钟不能再传染」的语义。它还是「多源最短路」这一类题的通用模板，换成 01 矩阵、地图扩散、火灾蔓延都是同一个骨架。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>分钟数要在「处理上一分钟的整层之前」加一次，绝不能写在内层循环里按元素累加，否则答案会变成节点数而不是层数。</li><li>内层必须用 for (int sz = q.size(); sz &gt; 0; --sz) 把本层大小固定住；直接写 while (!q.empty()) 会把下一层也当成本层处理，分钟数系统性偏小。</li><li>橘子被感染时要立刻改 grid 为 2 并 --fresh，否则同一颗橘子会被多个邻居重复入队，fresh 也会多减几次，最后返回错误答案。</li><li>结束条件看的是 fresh 是否为 0，不是队列是否为空。队列提前空掉但 fresh 仍大于 0，说明有橘子被空格隔开，必须返回 -1。</li><li>初始没有腐烂橘子但存在新鲜橘子时，队列一开始就是空的，此时必须返回 -1；如果写成先假设队列非空再跑循环，就会漏掉这个分支。</li><li>网格里本来就没有新鲜橘子时要返回 0。这个分支不需要单独写，交给「fresh 已经是 0 → while 条件不成立 → 返回 0」自然处理，写死一个提前 return 反而容易和 -1 分支打架。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果不同格子之间的传播耗时不同（比如草地 1 分钟、水泥 3 分钟），还能用 BFS 吗？（变成带权最短路，要用 Dijkstra 或 0-1 BFS）</li><li>如果要求输出每颗橘子腐烂的分钟数而不只是最大值，代码怎么改？（BFS 里维护 dist 数组，入队时写入层号）</li><li>如果网格支持上下左右之外的 8 方向传播，复杂度会变吗？（不会，仍然每格进队一次，只是方向数组变长）</li><li>这道题和「岛屿数量」的 BFS 骨架有什么共同点和关键区别？（共同点是泛洪；区别在于这题答案来自层号，所以必须严格分层，而数连通块不需要层）</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn" href="implement-trie-prefix-tree.html"><span>← 上一篇</span><b>实现 Trie (前缀树)</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

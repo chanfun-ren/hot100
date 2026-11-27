@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>缺失的第一个正数 First Missing Positive · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/array.html">普通数组</a>
+  <h1>缺失的第一个正数 <span class="q-num">#41</span></h1>
+  <div class="q-meta"><span class="badge b-hard">困难</span><span class="q-en">First Missing Positive</span></div>
+  <div class="q-tags"><span class="tag">数组</span><span class="tag">原地哈希</span><span class="tag">置换</span></div>
+  <p class="q-brief">给定一个无序整数数组 nums（1 ≤ n ≤ 10⁵，元素可正可负、可重复），返回其中没有出现的最小正整数。要求时间 O(n)、额外空间 O(1)。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>答案的范围被数组长度锁死了：长度 n 的数组最多覆盖 1..n 这 n 个正整数，所以缺失的第一个正数一定落在 [1, n+1] 里。这个观察把「在整个整数域里找」压缩成「在 n+1 个候选里找」，也说明任何想做到 O(n) 时间的解法，都不必关心大于 n 的数。</p><p>既然候选只有 n+1 个，数组本身就可以当哈希表：数字 x 的「家」是下标 x-1。把所有落在 [1,n] 里的数换回自己的家，再从左往右找第一个「人不在家」的位置，答案就是 i+1。置换看似套了两层循环，但每次交换至少让一个数归位，总交换次数不超过 n，所以整体仍是线性的。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a><a href="#ap3">3</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>排序后顺序扫描</h3>
+    </div>
+    <p class="ap-idea">先排序，再用变量 want 表示「下一个应该出现的正整数」，从 1 开始：遇到小于 want 的数（负数、0、重复值）直接跳过，等于 want 就让 want 加一，一旦遇到大于 want 的数就说明 want 处断层，立刻返回。排序把相邻关系变成了顺序关系，代价是 O(n log n)；代码只有几行，适合作为面试开场。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n log n)，空间 O(log n)（std::sort 的递归栈）</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：排序后顺序扫描，时间 O(n log n)
+class Solution {
+public:
+    int firstMissingPositive(vector&lt;int&gt;&amp; nums) {
+        sort(nums.begin(), nums.end());
+        int want = 1;                        // 下一个「应该出现」的正整数
+        for (int x : nums) {
+            if (x &lt; want) continue;          // 负数、0、重复值都跳过
+            if (x &gt; want) break;             // 有序数组里出现断层，want 就是答案
+            ++want;
+        }
+        return want;
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>哈希集合</h3>
+    </div>
+    <p class="ap-idea">把所有正整数放进 unordered_set，然后从 1 开始逐个 count，第一个查不到的数就是答案。本质是把「是否存在」从线性查找变成 O(1) 查询，代价是开 O(n) 的桶。只需收集正整数——负数和 0 永远不可能是答案，不收集可以少存一半元素；while 最多查到 n+1，均摊仍是线性。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)（平均），空间 O(n)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：哈希集合，时间 O(n)，空间 O(n)
+class Solution {
+public:
+    int firstMissingPositive(vector&lt;int&gt;&amp; nums) {
+        unordered_set&lt;int&gt; present;
+        for (int x : nums) {
+            if (x &gt; 0) present.insert(x);    // 只有正整数可能成为答案
+        }
+        int want = 1;
+        while (present.count(want)) ++want;  // 最多查到 n+1，均摊 O(n)
+        return want;
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap3">
+    <div class="ap-head">
+      <span class="ap-no">解法 3</span>
+      <h3>原地置换哈希（推荐）</h3>
+    </div>
+    <p class="ap-idea">把数组当成桶：只要 nums[i] 属于 [1,n] 且它该待的位置 nums[nums[i]-1] 上还不是同一个值，就把它换过去，换来的新值继续判断，直到 nums[i] 归位或越界。扫描结束后，第一个满足 nums[i] != i+1 的下标 i 说明数字 i+1 缺失；若全部归位则答案是 n+1。每个数最多被正确放置一次，所以两层循环合起来是 O(n)。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(n)，空间 O(1)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法三：原地置换，时间 O(n)，空间 O(1)
+class Solution {
+public:
+    int firstMissingPositive(vector&lt;int&gt;&amp; nums) {
+        int n = (int)nums.size();
+        for (int i = 0; i &lt; n; ++i) {
+            // 把 nums[i] 换到它该待的桶 nums[nums[i]-1]；重复值靠第二个条件跳出
+            while (nums[i] &gt; 0 &amp;&amp; nums[i] &lt;= n &amp;&amp; nums[nums[i] - 1] != nums[i]) {
+                swap(nums[i], nums[nums[i] - 1]);
+            }
+        }
+        for (int i = 0; i &lt; n; ++i) {
+            if (nums[i] != i + 1) return i + 1;   // 第一个空出来的桶
+        }
+        return n + 1;                             // 1..n 全齐，答案是 n+1
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">推荐原地置换：它是唯一同时满足 O(n) 时间和 O(1) 额外空间的解法，而且把「下标就是哈希桶」这件事展示得最直白；不需要先把非法值改成哨兵，逻辑只有「归位」和「找第一个没归位的位置」两步，代码不到二十行。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>内层 while 的终止条件必须包含 nums[nums[i]-1] != nums[i]，否则遇到重复值（如 [1,1]）时两个相同的数会无限互相交换，直接死循环。</li><li>取 nums[nums[i]-1] 之前一定要先判断 nums[i] 在 [1,n] 内；负数和大于 n 的值会让下标越界，这是最常见的一发 RE。</li><li>当 1..n 全部出现时答案是 n+1，别写成 n 或 -1；长度 n 的数组最多装下 n 个不同的正整数，所以答案不会超过 n+1。</li><li>排序解法里遇到 x &gt; want 要立刻 break 而不是 continue——数组已经有序，后面的数只会更大，缺的数就是 want。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果数组只读、不允许原地修改，还能做到 O(n) 时间吗？置换法依赖写权限，只读时通常要么退回哈希集合拿 O(n) 空间，要么复制一份排序拿 O(n log n) 时间；面试官问这个多半是想让你讲清置换法的空间优势从哪来。</li><li>如果要求返回缺失的前 k 个正整数，代码怎么改？先做同样的原地置换，再从 i=0 开始收集所有 nums[i] != i+1 的位置，超过 n 的部分直接按 n+1、n+2 递增补齐，收集到 k 个就停。</li><li>为什么答案一定在 [1, n+1] 里？负数、0 和重复值会影响这个结论吗？不会，1..n 一共只有 n 个候选，数组只有 n 个槽位，最多覆盖 n 个不同的正整数，所以必有一个 ≤ n+1 的漏网之鱼。</li><li>如果 n 达到 10⁷、内存很紧张，三个解法分别会怎样？排序会超时，哈希集合的桶扩容会让内存翻倍且常数大，只有原地置换不额外分配、访存局部性好，是唯一现实的选择。</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn" href="product-of-array-except-self.html"><span>← 上一篇</span><b>除自身以外数组的乘积</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

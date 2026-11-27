@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>搜索二维矩阵 Search a 2D Matrix · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/binary-search.html">二分查找</a>
+  <h1>搜索二维矩阵 <span class="q-num">#74</span></h1>
+  <div class="q-meta"><span class="badge b-medium">中等</span><span class="q-en">Search a 2D Matrix</span></div>
+  <div class="q-tags"><span class="tag">数组</span><span class="tag">二分查找</span><span class="tag">矩阵</span></div>
+  <p class="q-brief">给定 m 行 n 列的整数矩阵，每行从左到右升序，且每行的第一个整数大于上一行的最后一个整数。判断 target 是否出现在矩阵中，m、n 均不超过 100，要求时间复杂度为 O(log(m·n))。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>题面里那句「每行第一个数大于上一行最后一个数」才是关键：它把行与行也接上了序，于是整个矩阵按行优先展开就是一条严格升序的一维数组。看到这个性质，就该立刻想到「把二维下标映射到一维」的二分，而不是先定行再定列。</p><p>要把两种解法分清楚：只有「每行升序、每列升序」而没有跨行有序时（LeetCode 240），阶梯法从右上角出发仍然成立，复杂度 O(m + n)；而 74 题多了跨行有序这个更强的条件，才能把整个矩阵压成一维做 O(log(m·n))。条件强弱决定解法强弱，这是面试里区分「背过」和「想明白」的地方。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a><a href="#ap3">3</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>右上角阶梯逼近</h3>
+    </div>
+    <p class="ap-idea">从矩阵右上角出发：当前值等于 target 就返回 true；比 target 大，说明当前位置以下整列都更大，往左走一列；比 target 小，说明当前位置以左整行都更小，往下走一行。每一步都排除一行或一列，最多走 m + n 步。它只依赖行列各自有序，不要求跨行有序，因此换到搜索二维矩阵 II 仍然可用，但在这题上比二分慢。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(m + n)，空间 O(1)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：从右上角阶梯逼近，时间 O(m + n)，空间 O(1)
+class Solution {
+public:
+    bool searchMatrix(vector&lt;vector&lt;int&gt;&gt;&amp; matrix, int target) {
+        int rows = (int)matrix.size(), cols = (int)matrix[0].size();
+        int row = 0, col = cols - 1;            // 右上角：本行最大、本列最小
+        while (row &lt; rows &amp;&amp; col &gt;= 0) {
+            if (matrix[row][col] == target) {
+                return true;
+            }
+            if (matrix[row][col] &gt; target) {
+                --col;                          // 这一列往下只会更大，整列排除
+            } else {
+                ++row;                          // 这一行往左只会更小，整行排除
+            }
+        }
+        return false;
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>两次二分：先定行再定列</h3>
+    </div>
+    <p class="ap-idea">第一次在所有行的首元素上二分，找最后一个首元素小于等于 target 的行；第二次在这一行里二分查找 target。第一次二分的循环结束后若一行都没命中，说明 target 比整个矩阵的最小元素还小，直接返回 false。总比较次数是 log m + log n，比阶梯法快，但两段二分各有一套边界，行号初值容易写成 0 而不是 -1。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(log m + log n)，空间 O(1)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">#include &lt;algorithm&gt;
+
+// 解法二：先二分定位行，再在行内二分，时间 O(log m + log n)，空间 O(1)
+class Solution {
+public:
+    bool searchMatrix(vector&lt;vector&lt;int&gt;&gt;&amp; matrix, int target) {
+        int rows = (int)matrix.size();
+        int lo = 0, hi = rows - 1, row = -1;
+        while (lo &lt;= hi) {
+            int mid = lo + (hi - lo) / 2;
+            if (matrix[mid][0] &lt;= target) {
+                row = mid;                      // 最后一个首元素不超过 target 的行
+                lo = mid + 1;
+            } else {
+                hi = mid - 1;
+            }
+        }
+        if (row == -1) {
+            return false;                       // target 比矩阵最小值还小
+        }
+        return std::binary_search(matrix[row].begin(), matrix[row].end(), target);
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap3">
+    <div class="ap-head">
+      <span class="ap-no">解法 3</span>
+      <h3>一维化二分（推荐）</h3>
+    </div>
+    <p class="ap-idea">既然矩阵按行展开严格升序，就把下标 i 当作一维坐标：行号是 i / n，列号是 i % n，n 是列数，然后对闭区间 [0, m·n - 1] 做一次标准二分。循环体只比一维二分多了两行除法取模，边界结论完全复用，是这题最短、也最不容易写错的写法。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(log(m·n))，空间 O(1)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法三：把矩阵按行展开成一维数组后二分，时间 O(log(m·n))，空间 O(1)
+class Solution {
+public:
+    bool searchMatrix(vector&lt;vector&lt;int&gt;&gt;&amp; matrix, int target) {
+        int rows = (int)matrix.size(), cols = (int)matrix[0].size();
+        int lo = 0, hi = rows * cols - 1;
+        while (lo &lt;= hi) {
+            int mid = lo + (hi - lo) / 2;
+            int value = matrix[mid / cols][mid % cols];  // 一维坐标换回行列
+            if (value == target) {
+                return true;
+            }
+            if (value &lt; target) {
+                lo = mid + 1;
+            } else {
+                hi = mid - 1;
+            }
+        }
+        return false;
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">一维化二分是推荐解：它把二维问题彻底降解成一维，循环体只有三行比较，边界处理与最朴素的二分完全一致，所以默写时不需要额外记忆任何特判，面试现场也最稳。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>行数和列数别弄反：一维下标 mid 对应 matrix[mid / cols][mid % cols]，其中 cols 是列数 matrix[0].size()；把 cols 写成 rows 会直接越界。</li><li>闭区间写法的右边界是 rows * cols - 1，半开区间写法才是 rows * cols，两者不能混用；本题规模小不会溢出，但 rows * cols 用 int 存时对超大矩阵要留意。</li><li>阶梯法必须同时检查 row &lt; rows 和 col &gt;= 0，只写一个条件时，target 比矩阵最小值还小会一路往左走出界。</li><li>用 std::binary_search 只能判断「在不在」，拿不到下标；本题只要布尔值可以用，但面试官要求返回坐标时就得换成 lower_bound 或手写二分。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果只保证每行升序、每列升序，不保证跨行有序（LeetCode 240），哪种解法还能用？（只剩阶梯法，一维化和两次二分都失效，因为展开后不再有序）</li><li>如果要求返回 target 的行列下标而不是布尔值，一维化二分的代码要改哪里？（把返回 true 改成 return {mid / cols, mid % cols}，找不到时返回 {-1, -1}）</li><li>如果矩阵每行长度不一，还能不能二分？（不能直接一维化，需要先做前缀和把长度不同的行映射成一段连续区间，再二分定位）</li><li>为什么标准库的 lower_bound 要求区间有序？用它在每一行里查找，最坏复杂度是多少？（O(log n)，但要对每行都做就退回 O(m log n)）</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn" href="find-first-and-last-position-of-element-in-sorted-array.html"><span>← 上一篇</span><b>在排序数组中查找元素的第一个和最后一个位置</b></a><a class="pn pn-next" href="find-minimum-in-rotated-sorted-array.html"><span>下一篇 →</span><b>寻找旋转排序数组中的最小值</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

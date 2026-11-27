@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>岛屿数量 Number of Islands · 热题 100 · 刷题手册</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark">100</span><span class="brand-text">热题手册</span></a>
+    <nav class="nav"><a class="nav-link" href="../index.html">首页</a><a class="nav-link" href="../topics/index.html">专题突破</a><a class="nav-link is-active" href="../problems.html">全部题目</a><a class="nav-link" href="../daily.html">每日一题</a><a class="nav-link" href="../puzzles.html">面试智力题</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="q-head">
+  <a class="crumb" href="../topics/graph.html">图论</a>
+  <h1>岛屿数量 <span class="q-num">#200</span></h1>
+  <div class="q-meta"><span class="badge b-medium">中等</span><span class="q-en">Number of Islands</span></div>
+  <div class="q-tags"><span class="tag">矩阵</span><span class="tag">深度优先搜索</span><span class="tag">广度优先搜索</span><span class="tag">并查集</span></div>
+  <p class="q-brief">给定 m×n 的字符网格 grid，&#x27;1&#x27; 表示陆地、&#x27;0&#x27; 表示水。岛屿是由上下左右四个方向相连的陆地组成的连通块（斜对角不算连通），要求返回岛屿的数量。m 与 n 最大 300，网格允许全是水（返回 0），也允许整片都是陆地（返回 1）。</p>
+  <div class="q-links">
+    <a class="btn btn-ghost" href="" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+  </div>
+</section>
+
+<section class="block">
+  <h2 class="h2">题眼在哪</h2>
+  <div class="prose"><p>数岛屿本质就是数连通块：从左到右扫每一格，遇到 &#x27;1&#x27; 就说明发现了一座此前没被数过的新岛，接着把和它连通的所有 &#x27;1&#x27; 全部「淹没」，保证这块陆地在后续扫描里不会再被计一次。整个算法只有两个动作——扫一遍、泛洪。</p><p>「淹没」比开 visited 数组更省：既然只需要计数，把访问过的陆地直接改写成 &#x27;0&#x27; 就能同时承担「已访问」和「以后别再看我」两个职责，额外空间降到 O(1)（不计递归栈或队列）。这是本题最漂亮的一处简化，也是面试时值得主动说出来的点。</p><p>泛洪的三种写法只是换了「待访问集合」的存法：DFS 用系统栈，BFS 用队列，并查集则干脆不做遍历，改成把所有相邻陆地并起来、最后数集合个数。三者时间都是 O(mn)，真正的差别在空间形态和扩展性：DFS 栈深度最坏 m·n，BFS 队列只存边界，并查集能支持「岛屿动态增加」。</p></div>
+</section>
+
+<section class="block">
+  <h2 class="h2">解法演进</h2>
+  <div class="ap-nav"><a href="#ap1">1</a><a href="#ap2">2</a><a href="#ap3">3</a></div>
+  
+  <article class="ap" id="ap1">
+    <div class="ap-head">
+      <span class="ap-no">解法 1</span>
+      <h3>DFS 原地淹没</h3>
+    </div>
+    <p class="ap-idea">对每一格做深度优先搜索：是陆地就改成 &#x27;0&#x27; 并继续向四个方向递归，递归自然会把整块连通陆地一次抹平。代码最短、最贴近「连通块」的直觉，缺点是递归深度等于这块陆地的格子数，300×300 全连通时会到 9×10⁴ 层，靠系统栈硬扛有爆栈风险。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(mn)，空间 O(mn)（递归栈最坏深度）</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法一：DFS 原地淹没，时间 O(mn)，空间 O(mn)（递归栈最坏深度）
+class Solution {
+public:
+    int numIslands(vector&lt;vector&lt;char&gt;&gt;&amp; grid) {
+        int m = (int)grid.size(), n = (int)grid[0].size();
+        int count = 0;
+        for (int i = 0; i &lt; m; ++i) {
+            for (int j = 0; j &lt; n; ++j) {
+                if (grid[i][j] != &#x27;1&#x27;) continue;
+                ++count;              // 发现一座此前没数过的新岛
+                sink(grid, i, j);     // 把整块连通陆地抹平，后面不会再被计数
+            }
+        }
+        return count;
+    }
+
+private:
+    void sink(vector&lt;vector&lt;char&gt;&gt;&amp; grid, int i, int j) {
+        int m = (int)grid.size(), n = (int)grid[0].size();
+        if (i &lt; 0 || i &gt;= m || j &lt; 0 || j &gt;= n || grid[i][j] != &#x27;1&#x27;) return;
+        grid[i][j] = &#x27;0&#x27;;   // 就地标记已访问，省掉 visited 数组
+        sink(grid, i + 1, j);
+        sink(grid, i - 1, j);
+        sink(grid, i, j + 1);
+        sink(grid, i, j - 1);
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap2">
+    <div class="ap-head">
+      <span class="ap-no">解法 2</span>
+      <h3>BFS 队列泛洪（推荐）</h3>
+    </div>
+    <p class="ap-idea">把 DFS 的系统栈换成显式队列：发现新岛后先把起点入队并标记成 &#x27;0&#x27;，然后不断弹出队首、把它的未访问陆地邻居入队并立刻标记。队列长度是「当前边界上的格子数」，不会像递归那样把整条路径压在栈上，300×300 的极端用例也稳。入队即标记这个顺序很关键，否则同一格会被多个邻居重复入队。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(mn)，空间 O(mn)（队列最坏长度）</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法二：BFS 队列泛洪，时间 O(mn)，空间 O(mn)
+class Solution {
+public:
+    int numIslands(vector&lt;vector&lt;char&gt;&gt;&amp; grid) {
+        int m = (int)grid.size(), n = (int)grid[0].size();
+        const int dirs[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        int count = 0;
+        for (int i = 0; i &lt; m; ++i) {
+            for (int j = 0; j &lt; n; ++j) {
+                if (grid[i][j] != &#x27;1&#x27;) continue;
+                ++count;
+                queue&lt;pair&lt;int, int&gt;&gt; frontier;
+                frontier.emplace(i, j);
+                grid[i][j] = &#x27;0&#x27;;          // 入队即标记，防止被多个邻居重复入队
+                while (!frontier.empty()) {
+                    auto [x, y] = frontier.front();
+                    frontier.pop();
+                    for (auto&amp; d : dirs) {
+                        int nx = x + d[0], ny = y + d[1];
+                        if (nx &lt; 0 || nx &gt;= m || ny &lt; 0 || ny &gt;= n) continue;
+                        if (grid[nx][ny] != &#x27;1&#x27;) continue;
+                        grid[nx][ny] = &#x27;0&#x27;;
+                        frontier.emplace(nx, ny);
+                    }
+                }
+            }
+        }
+        return count;
+    }
+};</code></pre></div>
+  </article>
+  <article class="ap" id="ap3">
+    <div class="ap-head">
+      <span class="ap-no">解法 3</span>
+      <h3>并查集合并相邻陆地</h3>
+    </div>
+    <p class="ap-idea">先把每个 &#x27;1&#x27; 各自看成一个独立岛屿，岛屿数初始化为陆地总数；再扫一遍网格，只对「右」和「下」两个方向的相邻陆地做合并，每成功合并一次就把岛屿数减一。合并顺序无关紧要，因为连通性有传递性。它比遍历泛洪多一个近似常数的 α 因子，但如果岛屿是动态增加、需要随时回答「现在有几座岛」，只有它能在 O(α) 内增量维护。</p>
+    <p class="ap-cx"><span>复杂度</span>时间 O(mn·α(mn))，空间 O(mn)</p>
+    <div class="code"><div class="code-head"><span class="code-lang">C++</span><button class="copy" type="button" data-copy>复制</button></div><pre><code class="lang-cpp">// 解法三：并查集合并相邻陆地，时间 O(mn·α(mn))，空间 O(mn)
+class Solution {
+public:
+    int numIslands(vector&lt;vector&lt;char&gt;&gt;&amp; grid) {
+        int m = (int)grid.size(), n = (int)grid[0].size();
+        parent_.assign(m * n, -1);
+        int count = 0;
+        for (int i = 0; i &lt; m; ++i) {
+            for (int j = 0; j &lt; n; ++j) {
+                if (grid[i][j] == &#x27;1&#x27;) {
+                    parent_[i * n + j] = i * n + j;   // 每块陆地先各自成岛
+                    ++count;
+                }
+            }
+        }
+        for (int i = 0; i &lt; m; ++i) {
+            for (int j = 0; j &lt; n; ++j) {
+                if (grid[i][j] != &#x27;1&#x27;) continue;
+                int here = i * n + j;
+                // 只看右和下，每条边恰好被考虑一次
+                if (i + 1 &lt; m &amp;&amp; grid[i + 1][j] == &#x27;1&#x27; &amp;&amp; unite(here, (i + 1) * n + j)) --count;
+                if (j + 1 &lt; n &amp;&amp; grid[i][j + 1] == &#x27;1&#x27; &amp;&amp; unite(here, here + 1)) --count;
+            }
+        }
+        return count;
+    }
+
+private:
+    vector&lt;int&gt; parent_;   // 只在陆地格上有意义，-1 表示水
+
+    int find(int x) {
+        while (parent_[x] != x) {
+            parent_[x] = parent_[parent_[x]];   // 路径减半
+            x = parent_[x];
+        }
+        return x;
+    }
+
+    bool unite(int a, int b) {
+        int ra = find(a), rb = find(b);
+        if (ra == rb) return false;   // 本来就同属一座岛
+        parent_[rb] = ra;
+        return true;
+    }
+};</code></pre></div>
+  </article>
+</section>
+
+<section class="block">
+  <h2 class="h2">面试推荐</h2>
+  <div class="callout">面试推荐 BFS：它和 DFS 一样是「扫一遍 + 泛洪」两段结构，但把递归换成队列之后彻底没有爆栈风险，代码仍然是十几行、一眼能看懂。真正值得注意的是那个「入队即标记」的细节——它同时决定了正确性和复杂度，面试官几乎一定会追问这一点。</div>
+</section>
+
+<section class="block two-col">
+  <div>
+    <h2 class="h2">容易踩的坑</h2>
+    <ul class="bullet"><li>BFS 里必须在入队那一刻就把格子改成 &#x27;0&#x27;，不能等出队时才标记。否则相邻的多个陆地会把同一格重复入队，队列规模失控，最坏情况下时间和空间都退化。</li><li>越界判断必须写在访问 grid 之前并且从左到右短路：nx &lt; 0 || nx &gt;= m || ny &lt; 0 || ny &gt;= n || grid[nx][ny] != &#x27;1&#x27;。把 grid 访问提到越界判断前面，就会读到 grid[-1]。</li><li>岛屿只按上下左右连通，斜对角不算。方向数组只能有 4 个方向，多写两个对角线方向会让答案系统性偏小。</li><li>DFS 版本的递归深度最坏是 m·n（300×300 全 &#x27;1&#x27; 时约 9×10⁴ 层），C++ 默认栈通常扛不住这么大的深度，这也是优先选 BFS 的现实理由。</li><li>并查集只往「右」和「下」两个方向合并即可；四个方向都合并虽然答案仍对，但每条边会被处理两次，白白多做一半 find。</li><li>grid[0].size() 在空网格上会崩。LeetCode 的用例保证 m、n ≥ 1，但把这段代码搬进工程时要先判 grid.empty()。</li></ul>
+  </div>
+  <div>
+    <h2 class="h2">追问</h2>
+    <ul class="bullet"><li>如果要求返回最大岛屿的面积，代码要怎么改？（让 sink 返回本次淹没的格子数，BFS 里用计数器累加）</li><li>如果网格是流式输入、陆地会不断增加，需要随时回答当前岛屿数，哪种解法合适？（并查集：新增陆地时先当作新岛，再和四邻逐次合并并扣减计数）</li><li>如果连通性定义改成 8 方向（含斜对角），改动在哪里？会不会影响复杂度？</li><li>如果要算岛屿的周长（LeetCode 463）而不是数量，思路该怎么变？（对每块陆地数它有多少条边挨着水或边界）</li></ul>
+  </div>
+</section>
+
+<nav class="pn-wrap"><a class="pn pn-next" href="course-schedule.html"><span>下一篇 →</span><b>课程表</b></a></nav>
+
+</main>
+<footer class="foot">
+  <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
+  <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>
