@@ -8,8 +8,12 @@
 #   全部通过 -> 只有一行 total=N fail=0
 #   有失败   -> 每个失败文件一段 "### FAIL <文件名>" + 前 20 行编译器输出
 #
-# 性能：先给预置头文件做一次预编译头（PCH），再并行编译，
-#       270 个文件约 15~30 秒（无 PCH 时每个文件都要重解析整个标准库，约 270 秒）。
+# 可靠性设计（重要）：
+#   并行编译时，每个文件必须写出一个状态标记（PASS/FAIL）。最后核对
+#   PASS+FAIL 是否等于文件总数——不相等说明有 worker 没跑完，直接报内部错误并
+#   返回码 3，避免把“漏报”当成“全部通过”。
+#
+# 性能：预编译头（PCH）避免每个文件重解析整个标准库；16 路并行，270 个文件约 15 秒。
 set -u
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -23,7 +27,7 @@ fi
 
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
-mkdir -p "$TMP/fail"
+mkdir -p "$TMP/mark"
 
 PRELUDE="$TMP/prelude.h"
 cat > "$PRELUDE" <<'EOF'
@@ -62,7 +66,6 @@ public:
 };
 EOF
 
-# 一次性把标准库预编译好，后面每个文件直接复用
 if ! g++ -std=c++17 -x c++-header "$PRELUDE" -o "$PRELUDE.gch" 2>"$TMP/pch.err"; then
   echo "预编译头失败：" >&2
   head -10 "$TMP/pch.err" >&2
@@ -70,44 +73,57 @@ if ! g++ -std=c++17 -x c++-header "$PRELUDE" -o "$PRELUDE.gch" 2>"$TMP/pch.err";
 fi
 
 export TMP PRELUDE
-compile_one() {
-  local f="$1"
-  local base tu out
-  base="$(basename "$f")"
+check_one() {
+  local f="$1" base tu out rc
+  base="${f##*/}"
   tu="$TMP/tu.$$.${RANDOM}.cpp"
   printf '#include "%s"\n#include "%s"\n' "$PRELUDE" "$f" > "$tu"
-  if ! out="$(g++ -std=c++17 -fsyntax-only -w "$tu" 2>&1)"; then
-    {
-      echo "### FAIL $base"
-      printf '%s\n' "$out" | head -20
-      echo
-    } > "$TMP/fail/${base}.txt"
+  if out="$(g++ -std=c++17 -fsyntax-only -w "$tu" 2>&1)"; then
+    printf 'PASS' > "$TMP/mark/$base.pass"
+  else
+    printf 'FAIL' > "$TMP/mark/$base.fail"
+    printf '%s\n' "$out" | head -20 > "$TMP/mark/$base.err"
   fi
   rm -f "$tu"
+  return 0
 }
-export -f compile_one
+export -f check_one
 
 mapfile -d '' FILES < <(find "$ROOT/data/code" -maxdepth 1 -name '*.cpp' -print0 | sort -z)
 TOTAL="${#FILES[@]}"
 
 START=$(date +%s)
-printf '%s\0' "${FILES[@]}" | xargs -0 -n1 -P "$JOBS" bash -c 'compile_one "$1"' _
+printf '%s\0' "${FILES[@]}" | xargs -0 -n1 -P "$JOBS" bash -c 'check_one "$1"' _
 ELAPSED=$(( $(date +%s) - START ))
 
-FAILS=$(find "$TMP/fail" -name '*.txt' | wc -l | tr -d ' ')
+PASS=$(find "$TMP/mark" -name '*.pass' | wc -l | tr -d ' ')
+FAIL=$(find "$TMP/mark" -name '*.fail' | wc -l | tr -d ' ')
 
 : > "$OUT"
-if [ "$FAILS" -gt 0 ]; then
-  find "$TMP/fail" -name '*.txt' -print0 | sort -z | xargs -0 cat >> "$OUT"
+if [ "$FAIL" -gt 0 ]; then
+  while IFS= read -r e; do
+    b="$(basename "$e" .err)"
+    {
+      echo "### FAIL $b"
+      cat "$e"
+      echo
+    } >> "$OUT"
+  done < <(find "$TMP/mark" -name '*.err' | sort)
 fi
-echo "total=$TOTAL fail=$FAILS" >> "$OUT"
+echo "total=$TOTAL fail=$FAIL" >> "$OUT"
 
 echo "=========================================="
-echo "C++ 编译校验：$TOTAL 个文件，失败 $FAILS 个，用时 ${ELAPSED}s（jobs=$JOBS）"
+echo "C++ 编译校验：$TOTAL 个文件，通过 $PASS，失败 $FAIL，用时 ${ELAPSED}s（jobs=$JOBS）"
 echo "报告：$OUT"
-if [ "$FAILS" -gt 0 ]; then
+if [ "$FAIL" -gt 0 ]; then
   echo "失败文件："
   grep -h '^### FAIL' "$OUT" | head -10
 fi
 echo "=========================================="
-[ "$FAILS" -eq 0 ]
+
+if [ $((PASS + FAIL)) -ne "$TOTAL" ]; then
+  echo "内部错误：状态标记数 $((PASS + FAIL)) != 文件总数 $TOTAL，结果不可信。" >&2
+  exit 3
+fi
+
+[ "$FAIL" -eq 0 ]
