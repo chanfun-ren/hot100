@@ -2,3 +2,7 @@ __pycache__/
 *.pyc
 .DS_Store
 Thumbs.db
+compile_report.txt
+
+# 编译校验产物（由 tools/compile_check.sh 生成，不入库）
+compile_report.txt
