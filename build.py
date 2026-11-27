@@ -30,7 +30,7 @@ PUZZLE_CATS = ["称重与称量", "策略与信息", "概率与期望", "逻辑�
                "博弈与策略", "构造与数论", "递归与分治", "经典悖论"]
 
 # 静态资源版本号：改了 assets/ 里的 js/css 就把它 +1，避免浏览器/Pages 缓存旧文件
-ASSET_V = "2"
+ASSET_V = "3"
 
 warnings = []
 
@@ -90,6 +90,21 @@ PROG_CARD = """
   <div class="progress"><div class="progress-bar" data-prog-bar></div></div>
   <div class="prog-sub" data-prog-sub>进度存在这台设备的浏览器里，不上传、换设备不同步。</div>
   <div class="prog-diff" data-prog-diff></div>
+  <details class="sync" data-sync>
+    <summary><span class="sync-title">☁ 跨设备同步</span><span class="sync-state" data-sync-state>未开启</span></summary>
+    <div class="sync-body">
+      <p class="sync-hint">进度存进你自己的 GitHub Gist（secret，只有你能看）。在
+        <a href="https://github.com/settings/tokens/new?scopes=gist&amp;description=hot100" target="_blank" rel="noopener">GitHub 新建 Token</a>
+        时只勾 <code>gist</code> 权限，粘贴到下面即可；另一台设备粘同一个 Token 就会自动合并。</p>
+      <input class="sync-input" type="password" data-sync-token placeholder="ghp_… 只保存在这台设备" autocomplete="off" spellcheck="false">
+      <div class="sync-actions">
+        <button class="btn btn-primary" type="button" data-sync-connect>连接并同步</button>
+        <button class="btn" type="button" data-sync-now>立即同步</button>
+        <button class="btn btn-ghost" type="button" data-sync-off>断开</button>
+      </div>
+      <p class="sync-msg" data-sync-msg></p>
+    </div>
+  </details>
 </section>
 """
 

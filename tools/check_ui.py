@@ -1,4 +1,4 @@
-# -*- coding: utf-8 -*-
+﻿# -*- coding: utf-8 -*-
 """生成的 HTML 与 site.js 约定钩子的结构自检。"""
 import glob
 import os
@@ -8,11 +8,12 @@ os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 PICKS = {
     "index.html": ["data-prog", "data-prog-bar", "data-prog-stat", "data-prog-sub",
-                   "data-prog-diff", 'id="prog-map"'],
+                   "data-prog-diff", 'id="prog-map"', "data-sync", "data-sync-token",
+                   "data-sync-connect"],
     "problems.html": ["data-prog", "data-prog-bar", "data-prog-stat", "data-prog-diff",
                       'id="prog-map"', 'id="rows"', 'id="q"', 'id="f-diff"',
                       'id="f-topic"', 'id="f-state"', 'id="count"',
-                      "data-toggle-done", 'class="dot"'],
+                      "data-toggle-done", 'class="dot"', "data-sync"],
     "problems/two-sum.html": ["data-toggle-done", "data-on=", "data-off=",
                               "https://leetcode.cn/problems/two-sum/"],
     "topics/hash.html": ["data-prog-topic", "data-pid="],
@@ -33,7 +34,7 @@ for name, needles in PICKS.items():
 
 sample = ["index.html", "problems.html", "daily.html"] + sorted(glob.glob("problems/*.html"))[:5] \
     + sorted(glob.glob("topics/*.html"))[:3]
-bad = [f for f in sample if "assets/site.js?v=2" not in open(f, encoding="utf-8").read()]
+bad = [f for f in sample if "assets/site.js?v=3" not in open(f, encoding="utf-8").read()]
 print("asset version missing:", bad or "none")
 
 # 每个题目页都必须有非空的 LeetCode 外链

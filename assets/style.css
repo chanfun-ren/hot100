@@ -369,6 +369,34 @@ p code, li code { background: var(--code-bg); padding: .05rem .3rem; border-radi
 .daily-item.is-done { border-color: var(--easy); }
 .daily-item.is-done .daily-title { color: var(--dim); }
 
+/* 跨设备同步面板 */
+.sync { margin-top: .9rem; border-top: 1px dashed var(--line); padding-top: .7rem; }
+.sync > summary {
+  cursor: pointer; list-style: none; display: flex; align-items: center; gap: .5rem;
+  font-size: 13.5px; font-weight: 600; color: var(--fg);
+}
+.sync > summary::-webkit-details-marker { display: none; }
+.sync > summary::before { content: "▸"; color: var(--dim); transition: transform .15s; }
+.sync[open] > summary::before { transform: rotate(90deg); }
+.sync-state {
+  font-size: 11.5px; font-weight: 600; padding: .1rem .5rem; border-radius: 999px;
+  background: var(--code-bg); color: var(--dim);
+}
+.sync-state.st-ok { background: var(--easy-bg); color: var(--easy); }
+.sync-state.st-busy { background: var(--medium-bg); color: var(--medium); }
+.sync-state.st-err { background: var(--hard-bg); color: var(--hard); }
+.sync-body { padding-top: .7rem; }
+.sync-hint { font-size: 12.5px; color: var(--dim); margin-bottom: .6rem; }
+.sync-hint code { background: var(--code-bg); padding: .05rem .3rem; border-radius: 5px; }
+.sync-input {
+  width: 100%; padding: .5rem .7rem; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--card); color: var(--fg); font-size: 13.5px; font-family: var(--mono);
+}
+.sync-actions { display: flex; gap: .45rem; flex-wrap: wrap; margin: .6rem 0 .35rem; }
+.sync-actions .btn { padding: .4rem .85rem; font-size: 13.5px; }
+.sync-msg { font-size: 12.5px; color: var(--dim); margin: .2rem 0 0; word-break: break-all; }
+.sync-msg:empty { display: none; }
+
 @media print {
   .topbar, .foot, .copy, .pn-wrap, .answer summary { display: none; }
   .answer { border: none; padding: 0; }

@@ -113,28 +113,78 @@
     document.body.removeChild(ta);
   }
 
-  /* ---------------- 刷题进度：只存在本机 localStorage，不上传 ---------------- */
-  var PKEY = "hot100.progress.v1";
+  /* ---------------- 刷题进度：本机 localStorage + 可选 GitHub Gist 跨设备同步 ---------------- */
+  var PKEY = "hot100.progress.v1";   // 旧格式 id -> 时间戳，只用于迁移
+  var MKEY = "hot100.marks.v2";      // 新格式 id -> { s: 1|0, t: 时间戳 }
+  var SKEY = "hot100.sync.v1";       // 同步配置 token / gistId / last
+  var GFILE = "hot100-progress.json";
+  var GH = "https://api.github.com";
   var pmem = null;
+  var sconf = null;
+  var pushTimer = null;
+
+  function pHas(obj, k) { return Object.prototype.hasOwnProperty.call(obj, k); }
+
+  function normMarks(obj) {
+    var out = {}, k, v;
+    if (!obj || typeof obj !== "object") return out;
+    for (k in obj) {
+      if (!pHas(obj, k)) continue;
+      v = obj[k];
+      if (typeof v === "number") {
+        out[k] = { s: 1, t: v };                       // 兼容 v1
+      } else if (v && (v.s === 0 || v.s === 1)) {
+        out[k] = { s: v.s, t: +v.t || 0 };
+      }
+    }
+    return out;
+  }
+
+  /* 两端合并：同一个 id 取时间戳更新的那条（s=0 表示取消，也能跨设备生效） */
+  function mergeMarks(a, b) {
+    var out = {}, k;
+    a = normMarks(a);
+    b = normMarks(b);
+    for (k in a) { if (pHas(a, k)) out[k] = a[k]; }
+    for (k in b) {
+      if (!pHas(b, k)) continue;
+      if (!out[k] || (b[k].t || 0) > (out[k].t || 0)) out[k] = b[k];
+    }
+    return out;
+  }
 
   function pLoad() {
     if (pmem) return pmem;
     pmem = {};
     try {
-      var raw = window.localStorage.getItem(PKEY);
+      var raw = window.localStorage.getItem(MKEY);
       if (raw) {
-        var o = JSON.parse(raw);
-        if (o && typeof o === "object" && !(o instanceof Array)) pmem = o;
+        pmem = normMarks(JSON.parse(raw));
+      } else {
+        var old = window.localStorage.getItem(PKEY);
+        if (old) {
+          pmem = normMarks(JSON.parse(old));
+          window.localStorage.setItem(MKEY, JSON.stringify(pmem));
+        }
       }
     } catch (e) { pmem = {}; }
     return pmem;
   }
 
   function pSave() {
-    try { window.localStorage.setItem(PKEY, JSON.stringify(pmem || {})); } catch (e) { /* 隐私模式忽略 */ }
+    try { window.localStorage.setItem(MKEY, JSON.stringify(pmem || {})); } catch (e) { /* 隐私模式忽略 */ }
   }
 
-  function pHas(obj, k) { return Object.prototype.hasOwnProperty.call(obj, k); }
+  function isDone(id) {
+    var m = pLoad()[id];
+    return !!(m && m.s === 1);
+  }
+
+  function pSet(id, on) {
+    var m = pLoad();
+    m[id] = { s: on ? 1 : 0, t: Date.now() };
+    pSave();
+  }
 
   function pAll() {
     var el = document.getElementById("prog-map");
@@ -146,21 +196,183 @@
     var m = pLoad(), n = 0, k;
     for (k in m) {
       if (!pHas(m, k)) continue;
+      if (!m[k] || m[k].s !== 1) continue;
       if (all && !pHas(all, k)) continue;
       n++;
     }
     return n;
   }
 
-  function pSet(id, on) {
-    var m = pLoad();
-    if (on) { m[id] = Date.now(); } else { delete m[id]; }
-    pSave();
+  /* ---- 同步配置与 GitHub REST 调用 ---- */
+  function sLoad() {
+    if (sconf) return sconf;
+    try {
+      var raw = window.localStorage.getItem(SKEY);
+      sconf = raw ? JSON.parse(raw) : null;
+    } catch (e) { sconf = null; }
+    return sconf;
+  }
+
+  function sSave() {
+    try {
+      if (sconf) { window.localStorage.setItem(SKEY, JSON.stringify(sconf)); }
+      else { window.localStorage.removeItem(SKEY); }
+    } catch (e) {}
+  }
+
+  function syncReady() { var c = sLoad(); return !!(c && c.token); }
+
+  function ghApi(method, path, body) {
+    var c = sLoad();
+    var opt = {
+      method: method,
+      cache: "no-store",
+      headers: {
+        "Authorization": "Bearer " + c.token,
+        "Accept": "application/vnd.github+json"
+      }
+    };
+    if (body) {
+      opt.headers["Content-Type"] = "application/json";
+      opt.body = JSON.stringify(body);
+    }
+    return window.fetch(GH + path, opt).then(function (r) {
+      return r.text().then(function (txt) {
+        var data = null;
+        try { data = txt ? JSON.parse(txt) : null; } catch (e) { data = null; }
+        if (!r.ok) {
+          var err = new Error((data && data.message) || ("HTTP " + r.status));
+          err.status = r.status;
+          throw err;
+        }
+        return data;
+      });
+    });
+  }
+
+  function ghFindGist() {
+    return ghApi("GET", "/gists?per_page=100").then(function (list) {
+      for (var i = 0; i < (list || []).length; i++) {
+        var f = list[i].files || {};
+        if (pHas(f, GFILE)) return list[i];
+      }
+      return null;
+    });
+  }
+
+  function ghReadGist(id) {
+    return ghApi("GET", "/gists/" + id).then(function (g) {
+      var f = g && g.files && g.files[GFILE];
+      if (!f) return { marks: {}, gist: g };
+      if (f.truncated && f.raw_url) {
+        return window.fetch(f.raw_url, { cache: "no-store" })
+          .then(function (r) { return r.text(); })
+          .then(function (t) {
+            var o = null;
+            try { o = JSON.parse(t); } catch (e) { o = null; }
+            return { marks: (o && o.marks) || {}, gist: g };
+          });
+      }
+      var data = null;
+      try { data = JSON.parse(f.content || "{}"); } catch (e) { data = null; }
+      return { marks: (data && data.marks) || {}, gist: g };
+    });
+  }
+
+  function ghWriteGist(id, marks) {
+    var files = {};
+    files[GFILE] = { content: JSON.stringify({ version: 2, updated: Date.now(), marks: marks }) };
+    if (id) return ghApi("PATCH", "/gists/" + id, { files: files });
+    return ghApi("POST", "/gists", {
+      description: "hot100 刷题进度（自动维护，勿手动改）",
+      public: false,
+      files: files
+    });
+  }
+
+  function setSyncState(kind, text) {
+    var els = document.querySelectorAll("[data-sync-state]");
+    for (var i = 0; i < els.length; i++) {
+      els[i].textContent = text;
+      els[i].className = "sync-state st-" + kind;
+    }
+  }
+
+  function setSyncMsg(text) {
+    var els = document.querySelectorAll("[data-sync-msg]");
+    for (var i = 0; i < els.length; i++) els[i].textContent = text || "";
+  }
+
+  function hhmm(ts) {
+    var d = new Date(ts);
+    function p(n) { return (n < 10 ? "0" : "") + n; }
+    return p(d.getHours()) + ":" + p(d.getMinutes());
+  }
+
+  function errText(e) {
+    if (!e) return "未知错误";
+    if (e.status === 401) return "Token 无效或已过期，请重新生成（只需 gist 权限）。";
+    if (e.status === 403) return "Token 权限不足：创建时需要勾选 gist。";
+    if (e.status === 404) return "找不到 Gist，可能被删了；点「连接并同步」会重新建一个。";
+    if (e.status === 422) return "Gist 内容被拒绝，可能太大或格式异常。";
+    if (e.message && e.message.indexOf("Failed to fetch") >= 0) return "网络请求失败：检查网络或代理后重试。";
+    return (e.message || "请求失败") + (e.status ? "（HTTP " + e.status + "）" : "");
+  }
+
+  function syncNow() {
+    var c = sLoad();
+    if (!c || !c.token) return;
+    if (typeof window.fetch !== "function") { setSyncState("err", "浏览器不支持"); return; }
+    setSyncState("busy", "同步中…");
+
+    var chain = c.gistId
+      ? Promise.resolve(c.gistId)
+      : ghFindGist().then(function (g) {
+          if (g) return g.id;
+          return ghWriteGist(null, pLoad()).then(function (ng) {
+            c.gistId = ng.id;
+            sSave();
+            return ng.id;
+          });
+        });
+
+    chain.then(function (id) {
+      return ghReadGist(id).then(function (res) {
+        var remote = normMarks(res.marks);
+        var merged = mergeMarks(pLoad(), remote);
+        pmem = merged;
+        pSave();
+        refreshProgress();
+        notify();
+        if (JSON.stringify(merged) !== JSON.stringify(remote)) {
+          return ghWriteGist(id, merged);
+        }
+        return null;
+      }).then(function () {
+        c.last = Date.now();
+        sSave();
+        setSyncState("ok", "已同步 " + hhmm(c.last));
+        setSyncMsg("已同步到 Gist " + c.gistId + "，其他设备粘同一个 Token 即可合并。");
+      });
+    }).catch(function (e) {
+      setSyncState("err", "同步失败");
+      setSyncMsg(errText(e));
+    });
+  }
+
+  function schedulePush() {
+    if (!syncReady()) return;
+    if (pushTimer) window.clearTimeout(pushTimer);
+    pushTimer = window.setTimeout(function () {
+      pushTimer = null;
+      syncNow();
+    }, 1800);
   }
 
   function renderStats() {
     var all = pAll();
     var cards = document.querySelectorAll("[data-prog]");
+    var synced = syncReady();
     for (var i = 0; i < cards.length; i++) {
       var card = cards[i];
       var total = all ? Object.keys(all).length
@@ -177,11 +389,15 @@
       var sub = card.querySelector("[data-prog-sub]");
       if (sub) {
         if (!done) {
-          sub.textContent = "还没开始。点列表左侧的圆圈，或题目页的「标记为已完成」即可记录。";
+          sub.textContent = synced
+            ? "还没开始。点圆圈标记，进度会自动同步到你的 Gist。"
+            : "还没开始。点列表左侧的圆圈，或题目页的「标记为已完成」即可记录。";
         } else if (done >= total) {
-          sub.textContent = "100 道全部完成，去复习一下薄弱专题吧。";
+          sub.textContent = "100 道全部完成，去复习一下薄弱专题吧。"
+            + (synced ? " 已开启跨设备同步。" : "");
         } else {
-          sub.textContent = "已完成 " + pct + "%，还剩 " + (total - done) + " 道。进度存在本机浏览器，不上传。";
+          sub.textContent = "已完成 " + pct + "%，还剩 " + (total - done) + " 道"
+            + (synced ? " · 已开启跨设备同步。" : "。进度存在本机浏览器，不上传。");
         }
       }
 
@@ -195,7 +411,7 @@
           for (k in all) {
             if (!pHas(all, k) || all[k] !== d) continue;
             t++;
-            if (m[k]) c++;
+            if (m[k] && m[k].s === 1) c++;
           }
           out.push('<span class="pd-item pd-' + d + '">' + label[d]
             + " <b>" + c + "</b>/" + t + "</span>");
@@ -216,7 +432,7 @@
     for (var i = 0; i < nodes.length; i++) {
       var n = nodes[i];
       var pid = n.getAttribute("data-pid");
-      var on = !!m[pid];
+      var on = !!(m[pid] && m[pid].s === 1);
       if (on) { n.classList.add("is-done"); } else { n.classList.remove("is-done"); }
       if (n.hasAttribute("data-toggle-done")) {
         n.setAttribute("aria-pressed", on ? "true" : "false");
@@ -237,33 +453,82 @@
       if (t) {
         ev.preventDefault();
         var pid = t.getAttribute("data-pid");
-        var on = !pLoad()[pid];
-        pSet(pid, on);
+        pSet(pid, !isDone(pid));
         refreshProgress();
         notify();
-        return;
-      }
-      var r = ev.target.closest ? ev.target.closest("[data-prog-reset]") : null;
-      if (r) {
-        ev.preventDefault();
-        if (window.confirm("清空这台设备上的刷题进度？此操作不可撤销。")) {
-          pmem = {};
-          pSave();
-          refreshProgress();
-          notify();
-        }
+        schedulePush();
       }
     });
 
     window.addEventListener("storage", function (e) {
-      if (e.key === PKEY) {
+      if (e.key === MKEY || e.key === SKEY) {
         pmem = null;
+        sconf = null;
         refreshProgress();
         notify();
       }
     });
 
     refreshProgress();
+  }
+
+  function bindSync() {
+    var panel = document.querySelector("[data-sync]");
+    var c = sLoad();
+    if (panel && c && c.token) {
+      setSyncState("ok", c.last ? "已同步 " + hhmm(c.last) : "已连接");
+      setSyncMsg(c.gistId ? "已连接 Gist " + c.gistId + "。" : "已连接，正在准备 Gist…");
+      var inp0 = panel.querySelector("[data-sync-token]");
+      if (inp0) inp0.setAttribute("placeholder", "已保存 Token（重新粘贴可更换）");
+    }
+
+    document.addEventListener("click", function (ev) {
+      if (!ev.target.closest) return;
+      var b = ev.target.closest("[data-sync-connect],[data-sync-now],[data-sync-off]");
+      if (!b) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+
+      if (b.hasAttribute("data-sync-connect")) {
+        var inp = document.querySelector("[data-sync-token]");
+        var tk = ((inp && inp.value) || "").trim();
+        if (!tk) { setSyncMsg("先把 Token 粘进来。"); return; }
+        sconf = { token: tk, gistId: null, last: 0 };
+        sSave();
+        if (inp) { inp.value = ""; inp.setAttribute("placeholder", "已保存 Token（重新粘贴可更换）"); }
+        setSyncState("busy", "校验中…");
+        setSyncMsg("正在校验 Token…");
+        ghApi("GET", "/user").then(function (u) {
+          setSyncMsg("已连接账号 " + ((u && u.login) || "") + "，正在同步…");
+          syncNow();
+        }).catch(function (e) {
+          sconf = null;
+          sSave();
+          setSyncState("err", "连接失败");
+          setSyncMsg(errText(e));
+          refreshProgress();
+        });
+        return;
+      }
+
+      if (b.hasAttribute("data-sync-now")) { syncNow(); return; }
+
+      if (b.hasAttribute("data-sync-off")) {
+        if (!window.confirm("断开同步？本机进度会保留，但不再上传。")) return;
+        sconf = null;
+        sSave();
+        var panel2 = document.querySelector("[data-sync]");
+        var inp2 = panel2 && panel2.querySelector("[data-sync-token]");
+        if (inp2) inp2.setAttribute("placeholder", "ghp_… 只保存在这台设备");
+        setSyncState("off", "未开启");
+        setSyncMsg("已断开。重新粘贴 Token 可以再连上。");
+        refreshProgress();
+      }
+    });
+
+    if (syncReady()) {
+      window.setTimeout(syncNow, 600);
+    }
   }
 
   function bindFilter() {
@@ -316,8 +581,21 @@
     } catch (e) {
       /* 进度功能失败不影响阅读与筛选 */
     }
+    try {
+      bindSync();
+    } catch (e) {
+      /* 同步失败不影响本地进度 */
+    }
     bindFilter();
   }
+
+  /* 供排查/自测使用的钩子（不参与业务逻辑） */
+  window.__hot100 = {
+    mergeMarks: mergeMarks,
+    normMarks: normMarks,
+    isDone: isDone,
+    syncNow: syncNow
+  };
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", init);

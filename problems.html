@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
-<link rel="stylesheet" href="assets/style.css?v=2">
+<link rel="stylesheet" href="assets/style.css?v=3">
 </head>
 <body>
 <header class="topbar">
@@ -49,6 +49,21 @@
   <div class="progress"><div class="progress-bar" data-prog-bar></div></div>
   <div class="prog-sub" data-prog-sub>进度存在这台设备的浏览器里，不上传、换设备不同步。</div>
   <div class="prog-diff" data-prog-diff></div>
+  <details class="sync" data-sync>
+    <summary><span class="sync-title">☁ 跨设备同步</span><span class="sync-state" data-sync-state>未开启</span></summary>
+    <div class="sync-body">
+      <p class="sync-hint">进度存进你自己的 GitHub Gist（secret，只有你能看）。在
+        <a href="https://github.com/settings/tokens/new?scopes=gist&amp;description=hot100" target="_blank" rel="noopener">GitHub 新建 Token</a>
+        时只勾 <code>gist</code> 权限，粘贴到下面即可；另一台设备粘同一个 Token 就会自动合并。</p>
+      <input class="sync-input" type="password" data-sync-token placeholder="ghp_… 只保存在这台设备" autocomplete="off" spellcheck="false">
+      <div class="sync-actions">
+        <button class="btn btn-primary" type="button" data-sync-connect>连接并同步</button>
+        <button class="btn" type="button" data-sync-now>立即同步</button>
+        <button class="btn btn-ghost" type="button" data-sync-off>断开</button>
+      </div>
+      <p class="sync-msg" data-sync-msg></p>
+    </div>
+  </details>
 </section>
 <div class="table-wrap">
 <table class="q-table">
@@ -63,6 +78,6 @@
   <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
   <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
 </footer>
-<script src="assets/site.js?v=2" defer></script>
+<script src="assets/site.js?v=3" defer></script>
 </body>
 </html>
