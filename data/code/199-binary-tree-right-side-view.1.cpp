@@ -12,8 +12,8 @@ public:
                 TreeNode* node = level.front();
                 level.pop();
                 if (i == width - 1) view.push_back(node->val);  // 本层最右
-                if (node->left) level.push_back(node->left);
-                if (node->right) level.push_back(node->right);
+                if (node->left) level.push(node->left);
+                if (node->right) level.push(node->right);
             }
         }
         return view;
