@@ -331,6 +331,44 @@ p code, li code { background: var(--code-bg); padding: .05rem .3rem; border-radi
 .foot p { margin: .2rem 0; }
 .foot-dim { opacity: .75; }
 
+/* ---------------- 刷题进度 ---------------- */
+.prog-card {
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: .95rem 1.1rem; margin: 1.3rem 0;
+}
+.prog-head { display: flex; justify-content: space-between; align-items: baseline; gap: .6rem; }
+.prog-head b { font-size: 15px; }
+.prog-stat { color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; }
+.prog-sub { color: var(--dim); font-size: 12.5px; margin: .5rem 0 0; }
+.prog-diff { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .7rem; font-size: 12.5px; color: var(--dim); }
+.prog-diff:empty { display: none; }
+.pd-item { background: var(--code-bg); border-radius: 999px; padding: .1rem .6rem; }
+.pd-item b { color: var(--fg); }
+.pd-easy b { color: var(--easy); }
+.pd-medium b { color: var(--medium); }
+.pd-hard b { color: var(--hard); }
+
+.btn-done { background: var(--card); }
+.btn-done.is-done { background: var(--easy-bg); border-color: var(--easy); color: var(--easy); font-weight: 600; }
+
+.dot {
+  width: 19px; height: 19px; padding: 0; border-radius: 50%;
+  border: 1.5px solid var(--line); background: var(--card);
+  cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+  color: transparent; font-size: 12px; line-height: 1; transition: .12s;
+}
+.dot:hover { border-color: var(--accent); }
+.dot.is-done { background: var(--easy); border-color: var(--easy); color: #fff; }
+.dot.is-done::after { content: "✓"; }
+
+.c-check { width: 34px; }
+.q-table tr.is-done .c-title a { color: var(--dim); }
+.q-table tr.is-done .c-id { color: var(--dim); }
+.pc.is-done { border-color: var(--easy); background: linear-gradient(0deg, var(--easy-bg), var(--card) 70%); }
+.pc.is-done .pc-arrow::after { content: " ✓"; color: var(--easy); }
+.daily-item.is-done { border-color: var(--easy); }
+.daily-item.is-done .daily-title { color: var(--dim); }
+
 @media print {
   .topbar, .foot, .copy, .pn-wrap, .answer summary { display: none; }
   .answer { border: none; padding: 0; }

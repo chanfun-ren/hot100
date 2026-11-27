@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
-<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/style.css?v=2">
 </head>
 <body>
 <header class="topbar">
@@ -35,6 +35,13 @@
   </div>
 </section>
 
+
+<section class="prog-card" data-prog data-total="100">
+  <div class="prog-head"><b>我的进度</b><span class="prog-stat" data-prog-stat></span></div>
+  <div class="progress"><div class="progress-bar" data-prog-bar></div></div>
+  <div class="prog-sub" data-prog-sub>进度存在这台设备的浏览器里，不上传、换设备不同步。</div>
+  <div class="prog-diff" data-prog-diff></div>
+</section>
 <section class="block">
   <div class="block-head"><h2>今日一题</h2><span class="block-date">2026-11-27 · 第 1/50 天</span></div>
   <div class="today-grid">
@@ -150,12 +157,12 @@
     <li><b>补面试智力题</b>：算法之外的"思维题"单独成册，面试前一晚翻一遍就够。</li>
   </ol>
 </section>
-
+<script type="application/json" id="prog-map">{"1":"easy","49":"medium","128":"medium","283":"easy","11":"medium","15":"medium","42":"hard","3":"medium","438":"medium","560":"medium","239":"hard","76":"hard","53":"medium","56":"medium","189":"medium","238":"medium","41":"hard","73":"medium","54":"medium","48":"medium","240":"medium","160":"easy","206":"easy","234":"easy","141":"easy","142":"medium","21":"easy","2":"medium","19":"medium","24":"medium","25":"hard","138":"medium","148":"medium","146":"medium","23":"hard","94":"easy","104":"easy","226":"easy","101":"easy","543":"easy","102":"medium","108":"easy","98":"medium","230":"medium","199":"medium","114":"medium","105":"medium","437":"medium","236":"medium","124":"hard","200":"medium","994":"medium","207":"medium","208":"medium","46":"medium","78":"medium","17":"medium","39":"medium","22":"medium","79":"medium","131":"medium","51":"hard","35":"easy","74":"medium","34":"medium","33":"medium","153":"medium","4":"hard","20":"easy","155":"medium","394":"medium","739":"medium","84":"hard","215":"medium","347":"medium","295":"hard","121":"easy","55":"medium","45":"medium","763":"medium","70":"easy","118":"easy","198":"medium","279":"medium","322":"medium","139":"medium","300":"medium","152":"medium","416":"medium","32":"hard","62":"medium","64":"medium","5":"medium","1143":"medium","72":"medium","136":"easy","169":"easy","75":"medium","31":"medium","287":"medium"}</script>
 </main>
 <footer class="foot">
   <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
   <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
 </footer>
-<script src="assets/site.js" defer></script>
+<script src="assets/site.js?v=2" defer></script>
 </body>
 </html>

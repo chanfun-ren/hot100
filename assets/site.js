@@ -1,4 +1,4 @@
-/* 热题手册 —— 交互增强：代码高亮、复制、题目筛选。全部离线，无外部依赖。 */
+/* 热题手册 —— 交互增强：代码高亮、复制、题目筛选、刷题进度。全部离线，无外部依赖。 */
 (function () {
   "use strict";
 
@@ -113,12 +113,166 @@
     document.body.removeChild(ta);
   }
 
+  /* ---------------- 刷题进度：只存在本机 localStorage，不上传 ---------------- */
+  var PKEY = "hot100.progress.v1";
+  var pmem = null;
+
+  function pLoad() {
+    if (pmem) return pmem;
+    pmem = {};
+    try {
+      var raw = window.localStorage.getItem(PKEY);
+      if (raw) {
+        var o = JSON.parse(raw);
+        if (o && typeof o === "object" && !(o instanceof Array)) pmem = o;
+      }
+    } catch (e) { pmem = {}; }
+    return pmem;
+  }
+
+  function pSave() {
+    try { window.localStorage.setItem(PKEY, JSON.stringify(pmem || {})); } catch (e) { /* 隐私模式忽略 */ }
+  }
+
+  function pHas(obj, k) { return Object.prototype.hasOwnProperty.call(obj, k); }
+
+  function pAll() {
+    var el = document.getElementById("prog-map");
+    if (!el) return null;
+    try { return JSON.parse(el.textContent || el.innerHTML || "null"); } catch (e) { return null; }
+  }
+
+  function pDoneCount(all) {
+    var m = pLoad(), n = 0, k;
+    for (k in m) {
+      if (!pHas(m, k)) continue;
+      if (all && !pHas(all, k)) continue;
+      n++;
+    }
+    return n;
+  }
+
+  function pSet(id, on) {
+    var m = pLoad();
+    if (on) { m[id] = Date.now(); } else { delete m[id]; }
+    pSave();
+  }
+
+  function renderStats() {
+    var all = pAll();
+    var cards = document.querySelectorAll("[data-prog]");
+    for (var i = 0; i < cards.length; i++) {
+      var card = cards[i];
+      var total = all ? Object.keys(all).length
+        : parseInt(card.getAttribute("data-total") || "0", 10);
+      var done = pDoneCount(all);
+      var pct = total ? Math.round(done * 100 / total) : 0;
+
+      var bar = card.querySelector("[data-prog-bar]");
+      if (bar) bar.style.width = pct + "%";
+
+      var stat = card.querySelector("[data-prog-stat]");
+      if (stat) stat.textContent = done + " / " + total + " 道";
+
+      var sub = card.querySelector("[data-prog-sub]");
+      if (sub) {
+        if (!done) {
+          sub.textContent = "还没开始。点列表左侧的圆圈，或题目页的「标记为已完成」即可记录。";
+        } else if (done >= total) {
+          sub.textContent = "100 道全部完成，去复习一下薄弱专题吧。";
+        } else {
+          sub.textContent = "已完成 " + pct + "%，还剩 " + (total - done) + " 道。进度存在本机浏览器，不上传。";
+        }
+      }
+
+      var diff = card.querySelector("[data-prog-diff]");
+      if (diff && all) {
+        var order = ["easy", "medium", "hard"];
+        var label = { easy: "简单", medium: "中等", hard: "困难" };
+        var m = pLoad(), out = [], k;
+        for (var j = 0; j < order.length; j++) {
+          var d = order[j], t = 0, c = 0;
+          for (k in all) {
+            if (!pHas(all, k) || all[k] !== d) continue;
+            t++;
+            if (m[k]) c++;
+          }
+          out.push('<span class="pd-item pd-' + d + '">' + label[d]
+            + " <b>" + c + "</b>/" + t + "</span>");
+        }
+        diff.innerHTML = out.join("");
+      }
+    }
+
+    var tEls = document.querySelectorAll("[data-prog-topic]");
+    for (var q = 0; q < tEls.length; q++) {
+      tEls[q].textContent = document.querySelectorAll(".pc.is-done").length;
+    }
+  }
+
+  function refreshProgress() {
+    var m = pLoad();
+    var nodes = document.querySelectorAll("[data-pid]");
+    for (var i = 0; i < nodes.length; i++) {
+      var n = nodes[i];
+      var pid = n.getAttribute("data-pid");
+      var on = !!m[pid];
+      if (on) { n.classList.add("is-done"); } else { n.classList.remove("is-done"); }
+      if (n.hasAttribute("data-toggle-done")) {
+        n.setAttribute("aria-pressed", on ? "true" : "false");
+        var tOn = n.getAttribute("data-on"), tOff = n.getAttribute("data-off");
+        if (tOn && tOff) n.textContent = on ? tOn : tOff;
+      }
+    }
+    renderStats();
+  }
+
+  function notify() {
+    document.dispatchEvent(new CustomEvent("hot100:progress"));
+  }
+
+  function bindProgress() {
+    document.addEventListener("click", function (ev) {
+      var t = ev.target.closest ? ev.target.closest("[data-toggle-done]") : null;
+      if (t) {
+        ev.preventDefault();
+        var pid = t.getAttribute("data-pid");
+        var on = !pLoad()[pid];
+        pSet(pid, on);
+        refreshProgress();
+        notify();
+        return;
+      }
+      var r = ev.target.closest ? ev.target.closest("[data-prog-reset]") : null;
+      if (r) {
+        ev.preventDefault();
+        if (window.confirm("清空这台设备上的刷题进度？此操作不可撤销。")) {
+          pmem = {};
+          pSave();
+          refreshProgress();
+          notify();
+        }
+      }
+    });
+
+    window.addEventListener("storage", function (e) {
+      if (e.key === PKEY) {
+        pmem = null;
+        refreshProgress();
+        notify();
+      }
+    });
+
+    refreshProgress();
+  }
+
   function bindFilter() {
     var rows = document.querySelectorAll("#rows tr");
     if (!rows.length) return;
     var input = document.getElementById("q");
     var fd = document.getElementById("f-diff");
     var ft = document.getElementById("f-topic");
+    var fs = document.getElementById("f-state");
     var count = document.getElementById("count");
     var total = rows.length;
 
@@ -126,28 +280,42 @@
       var q = (input && input.value || "").trim().toLowerCase();
       var d = fd && fd.value || "";
       var t = ft && ft.value || "";
+      var st = fs && fs.value || "";
       var shown = 0;
       for (var i = 0; i < rows.length; i++) {
         var r = rows[i];
+        var done = r.classList.contains("is-done");
         var ok = (!d || r.getAttribute("data-diff") === d)
           && (!t || r.getAttribute("data-topic") === t)
-          && (!q || (r.getAttribute("data-text") || "").indexOf(q) !== -1);
+          && (!q || (r.getAttribute("data-text") || "").indexOf(q) !== -1)
+          && (!st || (st === "done") === done);
         r.classList.toggle("is-hidden", !ok);
         if (ok) shown++;
       }
-      if (count) count.textContent = q || d || t ? "筛选出 " + shown + " / " + total + " 道" : "共 " + total + " 道";
+      if (count) {
+        count.textContent = q || d || t || st
+          ? "筛选出 " + shown + " / " + total + " 道"
+          : "共 " + total + " 道";
+      }
     }
 
-    [input, fd, ft].forEach(function (el) {
-      if (el) el.addEventListener("input", apply);
-      if (el) el.addEventListener("change", apply);
+    [input, fd, ft, fs].forEach(function (el) {
+      if (!el) return;
+      el.addEventListener("input", apply);
+      el.addEventListener("change", apply);
     });
+    document.addEventListener("hot100:progress", apply);
     apply();
   }
 
   function init() {
     paint();
     bindCopy();
+    try {
+      bindProgress();
+    } catch (e) {
+      /* 进度功能失败不影响阅读与筛选 */
+    }
     bindFilter();
   }
 

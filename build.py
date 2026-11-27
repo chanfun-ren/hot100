@@ -29,6 +29,9 @@ DIFF_RANK = {"easy": 0, "medium": 1, "hard": 2}
 PUZZLE_CATS = ["称重与称量", "策略与信息", "概率与期望", "逻辑推理",
                "博弈与策略", "构造与数论", "递归与分治", "经典悖论"]
 
+# 静态资源版本号：改了 assets/ 里的 js/css 就把它 +1，避免浏览器/Pages 缓存旧文件
+ASSET_V = "2"
+
 warnings = []
 
 
@@ -65,6 +68,32 @@ def href(prefix, path):
     return prefix + path if path else prefix
 
 
+# ---------------------------------------------------------------- 外链与进度
+LEETCODE_PROBLEM = "https://leetcode.cn/problems/%s/"
+
+
+def leetcode_url(p):
+    """题目在原站的地址：优先用数据里的 url 字段，否则按 slug 推导（slug 与 LeetCode 一致）。"""
+    u = (p.get("url") or "").strip()
+    return u if u else LEETCODE_PROBLEM % p["slug"]
+
+
+def prog_map_script(site):
+    """把 id -> 难度 的映射嵌进页面，前端据此统计进度，不需要后端。"""
+    items = ",".join('"%d":"%s"' % (p["id"], p["difficulty"]) for p in site.problems)
+    return ('<script type="application/json" id="prog-map">{%s}</script>' % items)
+
+
+PROG_CARD = """
+<section class="prog-card" data-prog data-total="%d">
+  <div class="prog-head"><b>我的进度</b><span class="prog-stat" data-prog-stat></span></div>
+  <div class="progress"><div class="progress-bar" data-prog-bar></div></div>
+  <div class="prog-sub" data-prog-sub>进度存在这台设备的浏览器里，不上传、换设备不同步。</div>
+  <div class="prog-diff" data-prog-diff></div>
+</section>
+"""
+
+
 # ---------------------------------------------------------------- 站点外壳
 NAV = [("index.html", "首页"), ("topics/index.html", "专题突破"), ("problems.html", "全部题目"),
        ("daily.html", "每日一题"), ("puzzles.html", "面试智力题")]
@@ -87,7 +116,7 @@ def render(prefix, title, body, active="", desc=""):
 <meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#14141a" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410e'/><text x='16' y='23' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>100</text></svg>">
-<link rel="stylesheet" href="{prefix}assets/style.css">
+<link rel="stylesheet" href="{prefix}assets/style.css?v={asset_v}">
 </head>
 <body>
 <header class="topbar">
@@ -103,10 +132,10 @@ def render(prefix, title, body, active="", desc=""):
   <p>题目版权归 <a href="https://leetcode.cn/" target="_blank" rel="noopener">LeetCode</a> 所有，本站仅作学习整理。</p>
   <p class="foot-dim">题解与代码为本仓库原创整理 · 每日 08:00 自动发布</p>
 </footer>
-<script src="{prefix}assets/site.js" defer></script>
+<script src="{prefix}assets/site.js?v={asset_v}" defer></script>
 </body>
 </html>
-""".format(title=esc(title), desc=esc(desc), prefix=prefix, nav=nav, body=body)
+""".format(title=esc(title), desc=esc(desc), prefix=prefix, nav=nav, body=body, asset_v=ASSET_V)
 
 
 def diff_badge(d):
@@ -249,6 +278,11 @@ def page_index(site):
        "".join(cards) or '<p class="empty">今天还没有发布内容。</p>',
        "".join(topic_cards))
 
+    body = body.replace(
+        '<section class="block">\n  <div class="block-head"><h2>今日一题</h2>',
+        (PROG_CARD % n_total)
+        + '<section class="block">\n  <div class="block-head"><h2>今日一题</h2>')
+    body += prog_map_script(site)
     return render(pfx, c["title"], body, active="index.html", desc=c["subtitle"])
 
 
@@ -297,12 +331,12 @@ def page_topic(site, t):
         if has:
             tags = esc(" · ".join(site.content[p["id"]].get("tags", [])))
         cards.append("""
-  <a class="pc" href="../problems/%s.html">
+  <a class="pc" href="../problems/%s.html" data-pid="%d">
     <div class="pc-top">%s<span class="pc-id">#%d</span>%s</div>
     <h3>%s</h3>
     <p class="pc-sub">%s</p>
     <span class="pc-arrow">%s</span>
-  </a>""" % (p["slug"], diff_badge(p["difficulty"]), p["id"],
+  </a>""" % (p["slug"], p["id"], diff_badge(p["difficulty"]), p["id"],
              '<span class="pc-id">%s</span>' % esc(p["title_en"]) if p.get("title_en") else "",
              esc(p["title"]), tags or "&nbsp;", "读题解 →" if has else "整理中"))
 
@@ -311,10 +345,10 @@ def page_topic(site, t):
   <a class="crumb" href="index.html">专题突破</a>
   <h1>%s <span class="topic-en">%s</span></h1>
   <p>%s</p>
-  <p class="progress-txt">共 %d 题，按 简单 → 中等 → 困难 排列</p>
+  <p class="progress-txt">共 %d 题，按 简单 → 中等 → 困难 排列 · 已完成 <b data-prog-topic>0</b> / %d 题</p>
 </section>
 <div class="pc-grid">%s</div>
-""" % (esc(t["name"]), esc(t["en"]), esc(t["desc"]), total, "".join(cards))
+""" % (esc(t["name"]), esc(t["en"]), esc(t["desc"]), total, total, "".join(cards))
     return render(pfx, "%s · %s" % (t["name"], site.cfg["title"]), body,
                   active="topics/index.html")
 
@@ -380,6 +414,7 @@ def page_problem(site, p):
   <p class="q-brief">%s</p>
   <div class="q-links">
     <a class="btn btn-ghost" href="%s" target="_blank" rel="noopener">在 LeetCode 打开 ↗</a>
+    <button class="btn btn-done" type="button" data-toggle-done data-pid="%s" data-on="✓ 已完成 · 点此取消" data-off="标记为已完成">标记为已完成</button>
   </div>
 </section>
 
@@ -412,7 +447,8 @@ def page_problem(site, p):
 
 <nav class="pn-wrap">%s</nav>
 """ % (t["slug"], esc(t["name"]), esc(p["title"]), p["id"], diff_badge(p["difficulty"]),
-       esc(p.get("title_en", "")), tags, esc(d.get("brief", "")), esc(p.get("url", "")),
+       esc(p.get("title_en", "")), tags, esc(d.get("brief", "")), esc(leetcode_url(p)),
+       p["id"],
        paras(d.get("insight", [])),
        "".join('<a href="#ap%d">%d</a>' % (i, i) for i in range(1, len(approaches) + 1)),
        "".join(ap_html), esc(d.get("best", "")), pitfalls, followups, "".join(pn))
@@ -430,16 +466,18 @@ def page_problems(site):
         d = site.content.get(p["id"], {})
         tags = " ".join(d.get("tags", []))
         rows.append(
-            '<tr data-diff="%s" data-topic="%s" data-text="%s %s %s">'
+            '<tr data-pid="%d" data-diff="%s" data-topic="%s" data-text="%s %s %s">'
+            '<td class="c-check"><button class="dot" type="button" data-toggle-done data-pid="%d"'
+            ' aria-label="标记为已完成" title="标记为已完成"></button></td>'
             '<td class="c-id">%d</td>'
             '<td class="c-title"><a href="problems/%s.html">%s</a>'
             '<span class="c-en">%s</span></td>'
             '<td class="c-diff">%s</td>'
             '<td class="c-topic">%s</td>'
             '<td class="c-tags">%s</td></tr>'
-            % (p["difficulty"], p["topic"], esc(p["title"]).lower(),
+            % (p["id"], p["difficulty"], p["topic"], esc(p["title"]).lower(),
                esc(p.get("title_en", "")).lower(), esc(tags).lower(),
-               p["id"], p["slug"], esc(p["title"]), esc(p.get("title_en", "")),
+               p["id"], p["id"], p["slug"], esc(p["title"]), esc(p.get("title_en", "")),
                diff_badge(p["difficulty"]), esc(t["name"]), esc(tags))
         )
 
@@ -463,6 +501,11 @@ def page_problems(site):
     <option value="">全部专题</option>
     %s
   </select>
+  <select id="f-state" class="filter-sel">
+    <option value="">全部状态</option>
+    <option value="todo">未完成</option>
+    <option value="done">已完成</option>
+  </select>
 </div>
 <p class="filter-count" id="count"></p>
 <div class="table-wrap">
@@ -473,6 +516,11 @@ def page_problems(site):
 </div>
 <noscript><p class="empty">筛选需要 JavaScript；不带筛选的完整列表见上方表格（默认全部展示）。</p></noscript>
 """ % (len(site.problems), topic_opts, "".join(rows))
+    body = body.replace('<div class="table-wrap">',
+                        PROG_CARD % len(site.problems) + '<div class="table-wrap">')
+    body = body.replace('<thead><tr><th>#</th>',
+                        '<thead><tr><th class="c-check">✓</th><th>#</th>')
+    body += prog_map_script(site)
     return render(pfx, "全部题目 · " + site.cfg["title"], body, active="problems.html")
 
 
@@ -490,12 +538,12 @@ def page_daily(site):
         for p in probs:
             has = p["id"] in site.content
             items.append("""
-    <a class="daily-item" href="problems/%s.html">
+    <a class="daily-item" href="problems/%s.html" data-pid="%d">
       <span class="daily-id">#%d</span>
       <span class="daily-title">%s</span>
       %s
       <span class="daily-go">%s</span>
-    </a>""" % (p["slug"], p["id"], esc(p["title"]), diff_badge(p["difficulty"]),
+    </a>""" % (p["slug"], p["id"], p["id"], esc(p["title"]), diff_badge(p["difficulty"]),
                "→" if has else "整理中"))
         blocks.append("""
   <section class="daily-day%s">
@@ -599,7 +647,8 @@ def verify_links():
                 u = m.group(1)
                 if u.startswith(("http://", "https://", "mailto:", "#", "data:")):
                     continue
-                target = os.path.normpath(os.path.join(os.path.dirname(full), u.split("#")[0]))
+                target = os.path.normpath(
+                    os.path.join(os.path.dirname(full), u.split("#")[0].split("?")[0]))
                 if not os.path.exists(target):
                     bad.append("%s -> %s" % (rel, u))
     return bad
